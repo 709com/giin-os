@@ -49,12 +49,31 @@ PROMPT = """あなたは、文京区の区議会の会派が運営するX（旧T
 """
 
 
-def source_text_for(urls, limit=9000):
-    """元ページ（最大3つ）の今の本文。読めなかったページはその旨を入れる"""
+SCHEDULE_MARKS = ("【日程】", "【定例会】", "【一般質問】", "傍聴は")
+BOCHO_URL = "https://www.city.bunkyo.lg.jp/kugikai/p007423.html"   # 傍聴のご案内（受付・定員・会場）
+
+
+def schedule_pages(today):
+    """今年（年明けは前年も）の『区議会の日程・審議内容』のうち新しい1ページ。開始時刻はここにしか載っていない"""
+    try:
+        from . import sources as S
+        links = []
+        for y in sorted({today.year, (today.replace(day=1) - __import__("datetime").timedelta(days=1)).year}, reverse=True):
+            try:
+                links += [u for u, _ in S.council_index_links(S.council_index_url(y))]
+            except Exception:
+                pass
+        return links[:1]
+    except Exception:
+        return []
+
+
+def source_text_for(urls, limit=12000, most=4):
+    """元ページ（最大4つ）の今の本文。読めなかったページはその旨を入れる"""
     parts = []
-    for u in urls[:3]:
+    for u in urls[:most]:
         try:
-            parts.append(f"【{u}】\n" + page_text(fetch(u))[:limit // max(1, min(3, len(urls)))])
+            parts.append(f"【{u}】\n" + page_text(fetch(u))[:limit // max(1, min(most, len(urls)))])
         except Exception as e:
             parts.append(f"【{u}】（読めませんでした：{type(e).__name__}）")
     return "\n\n".join(parts)
@@ -71,6 +90,10 @@ def review(parent, replies, url, today):
         u = (u or "").strip()
         if u.startswith("https://www.city.bunkyo.lg.jp/") and u not in urls:
             urls.append(u)
+    if any(k in parent for k in SCHEDULE_MARKS):   # 日程の記事は、日程表と傍聴のご案内でも照合する（12月1日 先生OK）
+        for u in schedule_pages(today) + [BOCHO_URL]:
+            if u not in urls:
+                urls.append(u)
     source = source_text_for(urls) if urls else "（元ページのURLがありません）"
     post = parent + "".join("\n\n―― 返信 ――\n" + r for r in replies)
     prompt = PROMPT.format(today=today.isoformat(), post=post, source=source)
