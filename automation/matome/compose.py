@@ -84,7 +84,8 @@ def meeting_notice(m, meeting_page=None):
         items = [t for _, t in day["agenda"]][:12] or [t for t, _ in day["docs"]][:12]
         if items:
             r1 = "予定されている審議内容（区議会のページより）\n" + "\n".join(f"・{t}" for t in items) + "\n"
-    r1 += "傍聴の案内と当日の資料は区議会のページで。\n" + (m["url"] or S.BOCHO_URL)
+    # 委員会の資料は「傍聴時に配付」（傍聴のご案内）。ページに載るのは後日なので「当日の資料はページで」とは書かない（12月1日 先生OK）
+    r1 += ("傍聴の案内は区議会のページで。\n" if hon else "傍聴の案内は区議会のページで。委員会の資料は傍聴時に配付されます。\n") + (m["url"] or S.BOCHO_URL)
     if m["url"]:
         r1 += "\n" + S.BOCHO_URL
     if has_stream(name):
