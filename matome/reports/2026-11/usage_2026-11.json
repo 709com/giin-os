@@ -1,0 +1,4 @@
+{
+ "error": 403,
+ "body": "{\n  \"title\": \"Unsupported Authentication\",\n  \"detail\": \"Authenticating with OAuth 1.0a User Context is forbidden for this endpoint.  Supported authentication types are [OAuth 2.0 Application-Only].\",\n"
+}
