@@ -435,7 +435,7 @@
   },
   "https://www.city.bunkyo.lg.jp/kugikai/p007924.html": {
    "published": true,
-   "sig": "2990e7ba375c83fdc76fb40bc3f4fcd9"
+   "sig": "8f1159b66b50198da88a54d69bb59d15"
   },
   "https://www.city.bunkyo.lg.jp/kugikai/p007919.html": {
    "published": true,
@@ -898,6 +898,16 @@
    "post_on": "2026-12-03",
    "expires": "2026-12-10",
    "created": "2026-12-03 12:06"
+  },
+  "型3|materials|https://www.city.bunkyo.lg.jp/kugikai/p007924.html|8f1159b6": {
+   "型": "型3",
+   "title": "全員協議会（令和8年11月定例議会） の審議内容・資料",
+   "url": "https://www.city.bunkyo.lg.jp/kugikai/p007924.html",
+   "row": 286,
+   "status": "未",
+   "post_on": "2026-12-03",
+   "expires": "2026-12-10",
+   "created": "2026-12-03 20:06"
   }
  },
  "posted": {
@@ -1519,8 +1529,8 @@
   "stock_changed_69:2026-11-21": "2026-11-21 12:06",
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
- "last_post_at": "2026-12-03 12:06",
- "last_run": "2026-12-03 12:06",
+ "last_post_at": "2026-12-03 20:06",
+ "last_run": "2026-12-03 20:06",
  "last_new_item_at": "2026-12-02 12:06",
  "slots_done": {
   "2026-11-12": [],
@@ -1618,7 +1628,8 @@
   ],
   "2026-12-03": [
    7,
-   12
+   12,
+   20
   ]
  },
  "claude_key_bad": false,
