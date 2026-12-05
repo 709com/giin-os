@@ -19,6 +19,18 @@
 `ANTHROPIC_API_KEY`, `LINE_CHANNEL_TOKEN`, `LINE_USER_ID`（既存）。文京区まとめ用に `GSHEETS_SA_JSON`, `X_CLIENT_ID`, `X_CLIENT_SECRET`, `X_REFRESH_TOKEN`, `GH_SECRETS_PAT`（任意で `GDRIVE_FOLDER_ID`、OAuth 1.0a を使うなら `X_API_KEY` ほか）。
 鍵はチャット・スプレッドシート・コード・コミットに書かない。
 
+## リポジトリの分け方（2026年12月5日 先生が決定）
+
+新しいものを置く先は、上から順に当てはめて決める。
+
+1. 公開してはいけないもの（選挙関係・個人情報・APIキーを持つ自動化）は非公開リポジトリへ。自動化は giin-os、将来の選挙運動用アプリは専用の非公開リポジトリ。
+2. 独自ドメイン・独自ブランドを持つものは専用リポジトリ（bunkyo-kentei、bunkyo-senkyo-navi）。
+3. 新しく始めるもので迷ったら jikken（旧 PWA、改名予定）。育ったら1・2・4のどれかへ移す。
+4. 公開が決まったもので迷ったら bunkyo-kosodate-net のサブドメインとして入れる。
+
+データの出どころが違うだけでは分けない。公開リポジトリに選挙関係の資料や個人宅の住所は入れない。
+参考：bunkyo-databoard・bunkyo_crawler・bunkyo-sns は先生がアーカイブ済み。
+
 ## 作業を終えるたびの現状報告（2026年11月10日 先生の指示）
 
 作業を1つ終えるたびに、次の5項目で短く日本語の現状報告を出す。
