@@ -52,6 +52,7 @@ class Patrol:
         self.state.setdefault("candidates", {}); self.state.setdefault("posted", {})
         self.state.setdefault("digest_pool", {}); self.state.setdefault("pending_replies", [])
         self.state.setdefault("alerts", {})
+        self.state.setdefault("extra_seen", {})   # 報道発表・教育委員会で見たURL（2026-12-05 追加）
         self.ledger = Ledger()
         self.settings = self.ledger.settings()
         self.log, self.alerts, self.notices = [], [], []
@@ -427,6 +428,47 @@ class Patrol:
                 self.to_pool(pool, it, "2回目以降の掲載"); continue
             self.handle_new_item(it, pool)
 
+    # ---------- 報道発表・教育委員会（2026-12-05 先生OK：bunkyo_crawler から引き継ぎ） ----------
+    EXTRA_SOURCES = (("報道発表", "houdou_items", "報道発表"), ("教育委員会", "kyouiku_items", "教育委員会"))
+    EXTRA_STATUS = "確認待ち（新しい情報源）"   # 「未」にしない：確認なしの12時投稿にも7時の自動にも乗せない。先生が OK と書いたときだけ12時の枠で出る
+
+    def check_extra(self):
+        """報道発表と教育委員会の新しいページを、先生の確認待ちの候補として候補シートに入れる（自動では投稿しない）"""
+        seen = self.state["extra_seen"]
+        rss = self.state["rss_seen"]
+        for name, fn, source in self.EXTRA_SOURCES:
+            try:
+                items = getattr(S, fn)()
+            except Exception as e:
+                self.alert(f"extra_{fn}", f"{name}のページが読めません: {e}"); continue
+            mine = seen.setdefault(name, {})
+            first = not mine
+            for it in items:
+                key = it["url"] + "|" + it["title"]
+                if key in mine:
+                    continue
+                mine[key] = fmt_dt(self.now)
+                if first or it["url"] in rss:   # 初回は今あるものを覚えるだけ。区の新着で拾い済みのものは重ねない
+                    continue
+                self.extra_candidate(it, source)
+            if first:
+                self.say(f"{name}：今あるページ{len(items)}件を覚えました（次の巡回から新しいものを候補にします）")
+
+    def extra_candidate(self, it, source):
+        try:
+            text = page_text(fetch(it["url"]))
+        except Exception as e:
+            self.say(f"ページ取得失敗 {it['url']}: {e}"); text = ""
+        it = dict(it, date=self.today.isoformat(), subject=source, creator=source)
+        parent, replies, problems = C.compose_type2(it, text)
+        note = ("Claude文面が約束に外れたため件名とリンクだけに: " + "、".join(problems)) if problems else "Claude（Sonnet）が本文から抜き出し"
+        note += "／新しい情報源のため先生のOKが要る（OKなら12時の枠）"
+        row = self.ledger.append("候補", {"拾った日時": fmt_dt(self.now), "掲載日": self.today.isoformat(), "情報源": source, "型": "型2",
+                                       "件名": it["title"], "分野": source, "担当課": "", "URL": it["url"],
+                                       "文面案": C.to_cell(parent, replies), "単独/まとめ": "単独",
+                                       "確認": self.EXTRA_STATUS, "備考": note})
+        self.say(f"候補を追加（{source}・確認待ち）: {it['title']}")
+
     def to_pool(self, pool, it, why):
         if any(x["url"] == it["url"] for x in pool):
             return
@@ -737,7 +779,7 @@ class Patrol:
             if self.slots:   # 1日3枠の運用：区の新着と議会を候補にし、枠の時刻に1本ずつ出す（まとめ＝型4は出さない）
                 steps = [self.retry_replies]
                 if self.mode != "digest":
-                    steps += [self.check_council, self.check_sokuho, self.check_rss]
+                    steps += [self.check_council, self.check_sokuho, self.check_rss, self.check_extra]
                 for step in [self.check_claude_key] + steps + [self.slot_run, self.gate_summary, self.watch]:   # どこかで失敗しても、枠の投稿までは進める
                     try:
                         step()
