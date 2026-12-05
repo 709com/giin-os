@@ -177,3 +177,39 @@ def sokuho_pdfs(html=None):
         elif el.get("href", "").lower().endswith(".pdf"):
             out.append((committee, re.sub(r"（PDF[：:].*?）$", "", norm(el.get_text())), urljoin(SOKUHO_URL, el["href"])))
     return out
+
+
+# ---------- 報道発表・教育委員会（2026-12-05 先生OK：bunkyo_crawler から引き継ぎ） ----------
+HOUDOU_INDEX = f"{BASE}/kuseijouhou/kouhou/houdou/index.html"      # 報道発表資料（年ごとの索引）
+KYOUIKU_KAISAI = f"{BASE}/b047/p001868.html"                       # 教育委員会の開催日程（次の会議）
+KYOUIKU_SHIRYO = f"{BASE}/kosodatekyouiku/kyouiku/kyouikuiinkai/teireikai/index.html"   # 定例会等資料（年ごとの索引）
+
+
+def houdou_items(months=2):
+    """報道発表資料の新しい月から months か月分の [{url, title}]"""
+    years = [u for u, t in links_in(fetch(HOUDOU_INDEX), HOUDOU_INDEX) if re.search(r"令和\d+年の報道発表資料", t)][:1]
+    out = []
+    for y in years:
+        month_pages = [u for u, t in links_in(fetch(y), y) if t.startswith("報道発表資料（")][:months]
+        for m in month_pages:
+            for u, t in links_in(fetch(m), m):
+                if t and u.startswith(BASE) and u != m and not t.startswith("報道発表資料"):
+                    out.append({"url": u, "title": t})
+    return out
+
+
+def kyouiku_items():
+    """教育委員会：次の会議の開催案内（1件）と、今年の定例会等資料のページ [{url, title}]"""
+    out = []
+    html = fetch(KYOUIKU_KAISAI)
+    soup = soup_of(html)
+    txt = norm(contents_div(soup).get_text(" "))
+    m = re.search(r"(令和\d+年第\d+回(?:定例会|臨時会))\s*(令和\d+年\d+月\d+日（[^）]+）\s*(?:午[前後]\s*\d+時[\d分]*から)?)", txt)
+    if m:
+        out.append({"url": KYOUIKU_KAISAI, "title": f"教育委員会 {m.group(1)}の開催 {norm(m.group(2))}"})
+    years = [u for u, t in links_in(fetch(KYOUIKU_SHIRYO), KYOUIKU_SHIRYO) if re.match(r"令和\d+年$", t)][:1]
+    for y in years:
+        for u, t in links_in(fetch(y), y):
+            if t and u.startswith(BASE) and u != y and re.search(r"定例会|臨時会", t):
+                out.append({"url": u, "title": f"教育委員会 {t}"})
+    return out
