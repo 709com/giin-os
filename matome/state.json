@@ -1593,8 +1593,8 @@
   "stock_changed_69:2026-11-21": "2026-11-21 12:06",
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
- "last_post_at": "2026-12-05 12:06",
- "last_run": "2026-12-05 13:01",
+ "last_post_at": "2026-12-05 20:06",
+ "last_run": "2026-12-05 20:06",
  "last_new_item_at": "2026-12-04 12:06",
  "slots_done": {
   "2026-11-12": [],
@@ -1702,7 +1702,8 @@
   ],
   "2026-12-05": [
    7,
-   12
+   12,
+   20
   ]
  },
  "claude_key_bad": false,
@@ -1736,7 +1737,7 @@
     "row": 289,
     "title": "保健師、助産師、看護師の資格を有する方へ（登録者募集）",
     "why": "返信の末尾が「締切は特」で切れており、締切があるかのように読めるため、投稿前に直す必要がある。",
-    "sent": false
+    "sent": true
    }
   ]
  },
@@ -1747,8 +1748,41 @@
     "title": "保健師、助産師、看護師の資格を有する方へ（登録者募集）",
     "slot": 12,
     "id": "2129049742474961320",
-    "sent": false
+    "sent": true
    }
   ]
+ },
+ "extra_seen": {
+  "報道発表": {
+   "https://www.city.bunkyo.lg.jp/kuseijouhou/kouhou/houdou/r08/11/p008303.html|「もとまちフェス2026」を開催します【事前PR】": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/kuseijouhou/kouhou/houdou/r08/11/p008302.html|文京クラフトフェスティバル2026を開催します【事前PR】~小日向神社の御神木も素材に 地域と出会うものづくり~": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/kuseijouhou/kouhou/houdou/r08/11/p008301.html|明治安田生命保険相互会社から「私の地元応援募金」を受領しました": "2026-12-05 20:06"
+  },
+  "教育委員会": {
+   "https://www.city.bunkyo.lg.jp/b047/p001868.html|教育委員会 令和8年第12回定例会の開催 令和8年12月17日（木曜日）午後2時00分から": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007688.html|教育委員会 令和8年第12回臨時会（持ち回り審議）": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007687.html|教育委員会 令和8年第11回臨時会（持ち回り審議）": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007685.html|教育委員会 令和8年第11回定例会": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007684.html|教育委員会 令和8年第10回定例会": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007683.html|教育委員会 令和8年第10回臨時会（持ち回り審議）": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007682.html|教育委員会 令和8年第9回臨時会（持ち回り審議）": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007680.html|教育委員会 令和8年第9回定例会": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007679.html|教育委員会 令和8年第8回臨時会（持ち回り審議）": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007678.html|教育委員会 令和8年第7回臨時会（持ち回り審議）": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007675.html|教育委員会 令和8年第8回定例会": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007674.html|教育委員会 令和8年第7回定例会": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007673.html|教育委員会 令和8年第6回臨時会（持ち回り審議）": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007672.html|教育委員会 令和8年第5回臨時会（持ち回り審議）": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007670.html|教育委員会 令和8年第6回定例会": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007669.html|教育委員会 令和8年第4回臨時会（持ち回り審議）": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007668.html|教育委員会 令和8年第5回定例会": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007667.html|教育委員会 令和8年第4回定例会": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007665.html|教育委員会 令和8年第3回臨時会（持ち回り審議）": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007664.html|教育委員会 令和8年第3回定例会": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007663.html|教育委員会 令和8年第2回臨時会（持ち回り審議）": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007662.html|教育委員会 令和8年第2回定例会": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007661.html|教育委員会 令和8年第1回臨時会（持ち回り審議）": "2026-12-05 20:06",
+   "https://www.city.bunkyo.lg.jp/b047/p007660.html|教育委員会 令和8年第1回定例会": "2026-12-05 20:06"
+  }
  }
 }
