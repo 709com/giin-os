@@ -22,6 +22,28 @@ from . import gatekeeper as G
 ACCOUNT = "@bunkyo_matome"
 KUBUN = "政務活動費（会派）"
 ARCHIVE = Path("matome/archive")
+# 会議録速報版PDFの保存先：Googleドライブ「2_会議録データ」（2026-12-06 先生OK。会議録検索システムには取りに行かない）
+SOKUHO_FOLDER = "1ch3SJxvE4_a8VxnuNDTK9ObjBKhsZ96s"
+
+
+def drive_put_pdf(session, folder_id, path):
+    """フォルダに同じ名前のファイルが無ければPDFを置く。戻り値：(新しく置いたか, ファイルID)"""
+    import json as _j
+    name = path.name.replace("'", "")
+    r = session.get("https://www.googleapis.com/drive/v3/files",
+                    params={"q": f"name='{name}' and '{folder_id}' in parents and trashed=false", "fields": "files(id)",
+                            "supportsAllDrives": "true", "includeItemsFromAllDrives": "true"})
+    r.raise_for_status()
+    got = r.json().get("files", [])
+    if got:
+        return False, got[0]["id"]
+    files_payload = {"metadata": ("metadata", _j.dumps({"name": name, "parents": [folder_id]}), "application/json; charset=UTF-8"),
+                     "file": (name, path.read_bytes(), "application/pdf")}
+    r = session.post("https://www.googleapis.com/upload/drive/v3/files",
+                     params={"uploadType": "multipart", "fields": "id", "supportsAllDrives": "true"}, files=files_payload)
+    if r.status_code >= 400:
+        raise RuntimeError(f"{r.status_code} {r.text[:200]}")
+    return True, r.json()["id"]
 OK_WORDS = {"ok", "ＯＫ", "オッケー", "おっけー", "了解", "投稿"}
 SKIP_WORDS_CONFIRM = ("見送り", "ボツ", "不要", "却下", "NG", "ng")
 
@@ -52,7 +74,8 @@ class Patrol:
         self.state.setdefault("candidates", {}); self.state.setdefault("posted", {})
         self.state.setdefault("digest_pool", {}); self.state.setdefault("pending_replies", [])
         self.state.setdefault("alerts", {})
-        self.state.setdefault("extra_seen", {})   # 報道発表・教育委員会で見たURL（2026-12-05 追加）
+        self.state.setdefault("extra_seen", {})
+        self.state.setdefault("sokuho_drive", {"ok": False, "done": []})   # 速報版PDFのドライブ保存（試しが通るまで ok=False で止めておく）   # 報道発表・教育委員会で見たURL（2026-12-05 追加）
         self.ledger = Ledger()
         self.settings = self.ledger.settings()
         self.log, self.alerts, self.notices = [], [], []
@@ -390,6 +413,29 @@ class Patrol:
                                    self.today.isoformat(), (self.today + datetime.timedelta(days=7)).isoformat(),
                                    source="会議録速報版", note="保存: " + ", ".join(saved))
         self.state["sokuho"] = sorted(known | {x[2] for x in pdfs})
+        if self.state["sokuho_drive"].get("ok"):
+            self.sync_sokuho_drive()
+
+    def sync_sokuho_drive(self, verbose=False):
+        """保存済みの速報版PDFのうち、まだドライブ「2_会議録データ」に無いものを置く。失敗しても巡回は止めない"""
+        st = self.state["sokuho_drive"]
+        if not self.ledger.session:
+            self.say("ドライブ保存：鍵（GSHEETS_SA_JSON）が無いので飛ばします"); return 0
+        files = sorted((ARCHIVE / "sokuho").glob("*.pdf")) if (ARCHIVE / "sokuho").exists() else []
+        put = 0
+        for f in files:
+            if f.name in st["done"]:
+                continue
+            try:
+                new, fid = drive_put_pdf(self.ledger.session, SOKUHO_FOLDER, f)
+            except Exception as e:
+                self.alert("sokuho_drive", f"会議録速報版をドライブ「2_会議録データ」に保存できません（{f.name}）: {e}")
+                return -1
+            st["done"].append(f.name); put += new
+            if verbose or new:
+                self.say(f"ドライブ「2_会議録データ」に保存{'' if new else '（もうあった）'}: {f.name}")
+        st["ok"] = True
+        return put
 
     # ---------- 区のお知らせ ----------
     def reserved_slots(self):
@@ -915,4 +961,10 @@ if __name__ == "__main__":
         sys.exit(gate_check(sys.argv[2] if len(sys.argv) > 2 else ""))
     if mode == "post":
         sys.exit(post_row(int(sys.argv[2])))
+    if mode == "drivesync":   # 速報版PDFをドライブへ入れる試し（投稿はしない）。通れば以後の巡回でも新しいPDFを自動で入れる
+        p = Patrol("drivesync")
+        n = p.sync_sokuho_drive(verbose=True)
+        save_state(p.state)
+        print("結果:", "失敗（" + "／".join(p.alerts) + "）" if n < 0 else f"{n}本を新しく保存（投稿はしていません）")
+        sys.exit(1 if n < 0 else 0)
     Patrol(mode).run()
