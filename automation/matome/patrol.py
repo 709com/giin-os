@@ -476,7 +476,7 @@ class Patrol:
 
     # ---------- 報道発表・教育委員会（2026-12-05 先生OK：bunkyo_crawler から引き継ぎ） ----------
     EXTRA_SOURCES = (("報道発表", "houdou_items", "報道発表"), ("教育委員会", "kyouiku_items", "教育委員会"))
-    EXTRA_STATUS = "確認待ち（新しい情報源）"   # 「未」にしない：確認なしの12時投稿にも7時の自動にも乗せない。先生が OK と書いたときだけ12時の枠で出る
+    # 2026-12-08 先生の指示：区の新着と同じ扱い（無難なものは7時の自動、それ以外は12時の枠。確認が間に合わなければ確認なしで出る）
 
     def check_extra(self):
         """報道発表と教育委員会の新しいページを、先生の確認待ちの候補として候補シートに入れる（自動では投稿しない）"""
@@ -508,12 +508,13 @@ class Patrol:
         it = dict(it, date=self.today.isoformat(), subject=source, creator=source)
         parent, replies, problems = C.compose_type2(it, text)
         note = ("Claude文面が約束に外れたため件名とリンクだけに: " + "、".join(problems)) if problems else "Claude（Sonnet）が本文から抜き出し"
-        note += "／新しい情報源のため先生のOKが要る（OKなら12時の枠）"
+        safe = C.is_safe_item(it["title"], source) and not problems
+        note += "／7時の枠（自動）" if safe else "／12時の枠（先生のOK後。確認が間に合わなければ確認なしで出る）"
         row = self.ledger.append("候補", {"拾った日時": fmt_dt(self.now), "掲載日": self.today.isoformat(), "情報源": source, "型": "型2",
                                        "件名": it["title"], "分野": source, "担当課": "", "URL": it["url"],
                                        "文面案": C.to_cell(parent, replies), "単独/まとめ": "単独",
-                                       "確認": self.EXTRA_STATUS, "備考": note})
-        self.say(f"候補を追加（{source}・確認待ち）: {it['title']}")
+                                       "確認": "自動待ち" if safe else "未", "備考": note})
+        self.say(f"候補を追加（{source}・{'7時の自動' if safe else '12時の枠'}）: {it['title']}")
 
     def to_pool(self, pool, it, why):
         if any(x["url"] == it["url"] for x in pool):
