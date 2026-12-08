@@ -485,7 +485,7 @@
   },
   "https://www.city.bunkyo.lg.jp/kugikai/p007920.html": {
    "published": true,
-   "sig": "4904145e22d1d2f80ae8b1ff9fb79937"
+   "sig": "fdf4a55adb3efd91922fd21a2c5c4984"
   }
  },
  "questions_pages": {
@@ -524,7 +524,9 @@
   "https://www.city.bunkyo.lg.jp/documents/6807/1020kessan.pdf",
   "https://www.city.bunkyo.lg.jp/documents/6807/1022giun.pdf",
   "https://www.city.bunkyo.lg.jp/documents/6807/1022kessan.pdf",
-  "https://www.city.bunkyo.lg.jp/documents/6807/1022zenkyo.pdf"
+  "https://www.city.bunkyo.lg.jp/documents/6807/1022zenkyo.pdf",
+  "https://www.city.bunkyo.lg.jp/documents/6807/1117giun.pdf",
+  "https://www.city.bunkyo.lg.jp/documents/6807/1117zenkyo.pdf"
  ],
  "candidates": {
   "型3|sokuho|2026-11-12|21": {
@@ -1006,6 +1008,26 @@
    "post_on": "2026-12-08",
    "expires": "2026-12-15",
    "created": "2026-12-08 07:06"
+  },
+  "型3|materials|https://www.city.bunkyo.lg.jp/kugikai/p007920.html|fdf4a55a": {
+   "型": "型3",
+   "title": "総務区民委員会（令和8年11月定例議会） の審議内容・資料",
+   "url": "https://www.city.bunkyo.lg.jp/kugikai/p007920.html",
+   "row": 298,
+   "status": "未",
+   "post_on": "2026-12-08",
+   "expires": "2026-12-15",
+   "created": "2026-12-08 12:05"
+  },
+  "型3|sokuho|2026-12-08|31": {
+   "型": "型3",
+   "title": "委員会会議録（速報版）の公開 全員協議会、議会運営委員会",
+   "url": "https://www.city.bunkyo.lg.jp/kugikai/p007084.html",
+   "row": 299,
+   "status": "未",
+   "post_on": "2026-12-08",
+   "expires": "2026-12-15",
+   "created": "2026-12-08 12:05"
   }
  },
  "posted": {
@@ -1643,8 +1665,8 @@
   "stock_changed_69:2026-11-21": "2026-11-21 12:06",
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
- "last_post_at": "2026-12-08 07:06",
- "last_run": "2026-12-08 07:06",
+ "last_post_at": "2026-12-08 12:05",
+ "last_run": "2026-12-08 12:05",
  "last_new_item_at": "2026-12-08 07:06",
  "slots_done": {
   "2026-11-12": [],
@@ -1766,7 +1788,8 @@
    20
   ],
   "2026-12-08": [
-   7
+   7,
+   12
   ]
  },
  "claude_key_bad": false,
