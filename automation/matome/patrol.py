@@ -494,7 +494,7 @@ class Patrol:
                 if key in mine:
                     continue
                 mine[key] = fmt_dt(self.now)
-                if first or it["url"] in rss:   # 初回は今あるものを覚えるだけ。区の新着で拾い済みのものは重ねない
+                if first or it["url"] in rss or S.is_skipped_title(it["title"]):   # 初回は今あるものを覚えるだけ。区の新着で拾い済みのものは重ねない
                     continue
                 self.extra_candidate(it, source)
             if first:
@@ -962,6 +962,10 @@ if __name__ == "__main__":
         sys.exit(gate_check(sys.argv[2] if len(sys.argv) > 2 else ""))
     if mode == "post":
         sys.exit(post_row(int(sys.argv[2])))
+    if mode == "delete":   # 先生のOKを得た投稿だけを消す（row に親の投稿IDを入れる）。親と自分の返信を消す
+        x = XClient(dry_run=False)
+        print("消した投稿:", x.delete_thread(sys.argv[2]))
+        sys.exit(0)
     if mode == "drivesync":   # 速報版PDFをドライブへ入れる試し（投稿はしない）。通れば以後の巡回でも新しいPDFを自動で入れる
         p = Patrol("drivesync")
         n = p.sync_sokuho_drive(verbose=True)
