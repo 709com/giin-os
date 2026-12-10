@@ -8,7 +8,7 @@
 //   node check.js --no-download   ダウンロードしない
 //   node check.js --no-line       LINEに送らない
 //   node check.js --full          曜日にかかわらず棚全体を見る（ふだんは毎朝・日曜・第1日曜で見る範囲を変える）
-//   node check.js --watch         幹事長会・議会運営委員会だけを軽く確認（平日8〜18時に1時間ごと。2026-11-25 先生の指示）
+//   node check.js --watch         幹事長会・議会運営委員会だけを軽く確認（平日9・12・15・18・21時。2026-11-25 先生の指示、12-10 3時間ごとに変更）
 
 const fs = require('fs');
 const path = require('path');
