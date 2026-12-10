@@ -14,7 +14,8 @@ STREAM_URL = "https://bunkyo-city.stream.jfit.co.jp/"
 BOCHO_URL = f"{BASE}/kugikai/p007423.html"           # 傍聴のご案内
 
 # 件名にこれが入るものは流さない（11月5日決定）
-SKIP_WORDS = ("障害", "メンテナンス", "復旧")
+SKIP_WORDS = ("障害", "メンテナンス", "復旧",
+              "終了しました", "募集終了", "受付終了", "申込終了", "（終了）", "【終了】")   # 終わった案内は出さない（2026-12-11 先生OK）
 
 
 def council_index_url(year=None):

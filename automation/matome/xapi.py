@@ -89,6 +89,26 @@ class XClient:
             raise RuntimeError(f"投稿に失敗（{r.status_code}）: {r.text[:300]}")
         return r.json()["data"]["id"]
 
+    def delete_thread(self, parent_id):
+        """親の投稿と、それにぶら下がる自分の返信を消す（先生のOKがあるときだけ使う）。消したIDの一覧を返す"""
+        import datetime as _dt
+        r = self._request("GET", f"/tweets/{parent_id}", params={"tweet.fields": "created_at"}); r.raise_for_status()
+        t0 = _dt.datetime.fromisoformat(r.json()["data"]["created_at"].replace("Z", "+00:00"))
+        fmt = lambda d: d.strftime("%Y-%m-%dT%H:%M:%SZ")
+        r = self._request("GET", f"/users/{self.my_id()}/tweets",
+                          params={"max_results": 100, "tweet.fields": "referenced_tweets",
+                                  "start_time": fmt(t0 - _dt.timedelta(minutes=1)), "end_time": fmt(t0 + _dt.timedelta(minutes=30))})
+        r.raise_for_status()
+        replies = [t["id"] for t in r.json().get("data", [])
+                   if any(x.get("type") == "replied_to" and x.get("id") == str(parent_id) for x in t.get("referenced_tweets", []))]
+        done = []
+        for tid in replies + [str(parent_id)]:
+            r = self._request("DELETE", f"/tweets/{tid}")
+            if r.status_code not in (200, 201):
+                raise RuntimeError(f"削除に失敗（{tid}: {r.status_code}）: {r.text[:200]}")
+            done.append(tid)
+        return done
+
     # ---- 読む（月次の表示数用。自分の投稿の読み取り）----
     def my_id(self):
         if not self.me:
