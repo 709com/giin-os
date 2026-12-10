@@ -1,0 +1,213 @@
+<!--
+  AIたかはま 対話ページ（WordPressの「カスタムHTML」ブロックにそのまま貼る）
+  鍵（APIキー）はこのページには置かない。中継係（GAS）のアドレスだけを書く。
+  直すのは下の CONFIG の4行だけ。
+-->
+<div id="ai-takahama" data-state="idle">
+  <p class="at-notice" id="at-notice"></p>
+
+  <div class="at-stage">
+    <div class="at-face" aria-hidden="true">
+      <img id="at-photo" alt="">
+      <video id="at-v-idle" muted loop playsinline preload="auto"></video>
+      <video id="at-v-think" muted loop playsinline preload="auto"></video>
+      <video id="at-v-talk" muted loop playsinline preload="auto"></video>
+      <span class="at-wave"><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
+    <p class="at-status" id="at-status" role="status" aria-live="polite"></p>
+    <button type="button" class="at-voice" id="at-voice" hidden aria-pressed="false">声で聞く：オフ</button>
+  </div>
+
+  <div class="at-log" id="at-log" aria-live="polite"></div>
+
+  <div class="at-suggest" id="at-suggest"></div>
+
+  <form class="at-form" id="at-form">
+    <label for="at-input">質問を書いてください（500字まで）</label>
+    <textarea id="at-input" rows="3" maxlength="500" placeholder="例：災害時の備えで区に求めたことは？"></textarea>
+    <button type="submit" id="at-send">聞いてみる</button>
+  </form>
+
+  <div class="at-closed" id="at-closed" hidden>
+    <p>AIたかはまは、ただいまお休みしています。</p>
+  </div>
+</div>
+
+<style>
+#ai-takahama{--at-green:#1f7a4d;--at-ink:#1c2420;--at-soft:#f2f6f3;--at-line:#cfdad3;
+  max-width:720px;margin:0 auto;color:var(--at-ink);font-size:17px;line-height:1.8;
+  font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+#ai-takahama *{box-sizing:border-box}
+#ai-takahama .at-notice{margin:0 0 20px;padding:14px 16px;background:var(--at-soft);
+  border-left:5px solid var(--at-green);font-size:15px;line-height:1.7;white-space:pre-line}
+#ai-takahama .at-stage{text-align:center;margin-bottom:16px}
+#ai-takahama .at-face{position:relative;width:200px;height:200px;margin:0 auto;border-radius:50%;
+  overflow:hidden;background:var(--at-soft);border:4px solid var(--at-line);transition:border-color .3s}
+#ai-takahama[data-state="talking"] .at-face{border-color:var(--at-green)}
+#ai-takahama .at-face img,#ai-takahama .at-face video{position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;display:none}
+#ai-takahama[data-mode="photo"] #at-photo{display:block}
+#ai-takahama[data-mode="video"][data-state="idle"] #at-v-idle,
+#ai-takahama[data-mode="video"][data-state="thinking"] #at-v-think,
+#ai-takahama[data-mode="video"][data-state="talking"] #at-v-talk{display:block}
+#ai-takahama .at-wave{position:absolute;left:0;right:0;bottom:14px;display:none;justify-content:center;gap:5px}
+#ai-takahama[data-mode="photo"][data-state="talking"] .at-wave{display:flex}
+#ai-takahama .at-wave i{width:6px;height:10px;border-radius:3px;background:#fff;
+  box-shadow:0 0 0 1px rgba(0,0,0,.25);animation:at-wave 1s ease-in-out infinite}
+#ai-takahama .at-wave i:nth-child(2){animation-delay:.15s}
+#ai-takahama .at-wave i:nth-child(3){animation-delay:.3s}
+#ai-takahama .at-wave i:nth-child(4){animation-delay:.45s}
+#ai-takahama .at-wave i:nth-child(5){animation-delay:.6s}
+@keyframes at-wave{0%,100%{height:8px}50%{height:28px}}
+#ai-takahama .at-status{min-height:1.8em;margin:10px 0 6px;font-size:15px;color:#4a5a51}
+#ai-takahama button{font:inherit;cursor:pointer;border-radius:8px}
+#ai-takahama button:focus-visible,#ai-takahama textarea:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+#ai-takahama .at-voice{padding:8px 18px;background:#fff;border:2px solid var(--at-green);color:var(--at-green);
+  font-weight:700;min-height:44px}
+#ai-takahama .at-voice[aria-pressed="true"]{background:var(--at-green);color:#fff}
+#ai-takahama .at-log{display:flex;flex-direction:column;gap:14px;margin:18px 0}
+#ai-takahama .at-msg{padding:14px 16px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+#ai-takahama .at-q{align-self:flex-end;max-width:85%;background:var(--at-green);color:#fff}
+#ai-takahama .at-a{align-self:flex-start;max-width:95%;background:var(--at-soft);border:1px solid var(--at-line)}
+#ai-takahama .at-src{margin:10px 0 0;padding:10px 0 0;border-top:1px dashed var(--at-line);font-size:14px;line-height:1.6}
+#ai-takahama .at-src b{display:block;margin-bottom:2px}
+#ai-takahama .at-src ul{margin:0;padding-left:1.2em}
+#ai-takahama .at-suggest{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#ai-takahama .at-suggest button{padding:8px 14px;background:#fff;border:1px solid var(--at-line);
+  color:var(--at-ink);font-size:15px;min-height:44px;text-align:left}
+#ai-takahama .at-form label{display:block;font-weight:700;margin-bottom:6px}
+#ai-takahama textarea{width:100%;padding:12px;font:inherit;border:2px solid var(--at-line);border-radius:8px;resize:vertical}
+#ai-takahama #at-send{display:block;width:100%;margin-top:10px;padding:14px;background:var(--at-green);
+  color:#fff;border:0;font-size:18px;font-weight:700;min-height:52px}
+#ai-takahama #at-send:disabled{opacity:.5;cursor:default}
+#ai-takahama .at-closed{padding:28px 16px;text-align:center;background:var(--at-soft);border-radius:12px}
+@media (prefers-reduced-motion:reduce){#ai-takahama .at-wave i{animation:none;height:16px}}
+</style>
+
+<script>
+(function () {
+  // ===== 直すのはここだけ =====
+  var CONFIG = {
+    GAS_URL: 'https://script.google.com/macros/s/ここに中継係のアドレス/exec',
+    MODE: 'photo', // 'photo'＝写真＋声 ／ 'video'＝実写クリップ3本 ／ 'none'＝顔なし（文字だけ）
+    PHOTO: '',     // 写真のアドレス（MODE が photo のとき）
+    VIDEO: { idle: '', think: '', talk: '' } // 動画3本のアドレス（MODE が video のとき）
+  };
+  // ============================
+  if (window.AI_TAKAHAMA_CONFIG) { for (var k in window.AI_TAKAHAMA_CONFIG) CONFIG[k] = window.AI_TAKAHAMA_CONFIG[k]; }
+
+  var NOTICE = {
+    base: 'この対話はAIが答えています。話しているのは、たかはまなおき本人ではなく、本人の議会での発言とブログを元に答えるAIです。',
+    voice: { photo: '声はAIで合成した本人の声です。', video: '声はAIで合成した本人の声、映像は事前に撮影した本人の実写です。', none: '声はAIで合成した本人の声です。' },
+    rest: '公式の記録は文京区議会の会議録です。ここでの回答は参考情報で、誤りを含むことがあります。正確な内容は出典の会議録でご確認ください。\n入力内容は、区民の関心事を集計するために分類・要約されます。お名前・住所・電話番号などの個人情報は書かないでください。\n選挙や投票に関するお話はしていません。'
+  };
+  var SUGGEST = ['保育園の待機児童について議会で何を聞きましたか', '文京区の公園整備の課題は', '災害時の備えで区に求めたことは'];
+  var GREETING = 'こんにちは、AIたかはまです。文京区議会での私の質問と区の答弁、ブログを元にお答えします。選挙に関するお話はしていません。個人情報は書かないでください。';
+
+  var root = document.getElementById('ai-takahama');
+  var $ = function (id) { return document.getElementById(id); };
+  var log = $('at-log'), form = $('at-form'), input = $('at-input'), send = $('at-send');
+  var status = $('at-status'), voiceBtn = $('at-voice');
+  var audio = new Audio();
+  var state = { voiceAvailable: false, voiceOn: false, conversation: '', busy: false,
+    user: 'web-' + Math.random().toString(36).slice(2, 12) };
+
+  root.setAttribute('data-mode', CONFIG.MODE);
+  if (CONFIG.MODE === 'photo' && CONFIG.PHOTO) $('at-photo').src = CONFIG.PHOTO;
+  if (CONFIG.MODE === 'video') {
+    $('at-v-idle').src = CONFIG.VIDEO.idle; $('at-v-think').src = CONFIG.VIDEO.think; $('at-v-talk').src = CONFIG.VIDEO.talk;
+  }
+  if (CONFIG.MODE === 'none' || (CONFIG.MODE === 'photo' && !CONFIG.PHOTO)) root.querySelector('.at-face').style.display = 'none';
+
+  function setNotice() {
+    $('at-notice').textContent = NOTICE.base + (state.voiceAvailable ? NOTICE.voice[CONFIG.MODE] || '' : '') + '\n' + NOTICE.rest;
+  }
+  function setState(s) {
+    root.setAttribute('data-state', s);
+    status.textContent = s === 'thinking' ? '資料を探しています…' : s === 'talking' ? '読み上げています' : '';
+    if (CONFIG.MODE === 'video') {
+      ['idle', 'think', 'talk'].forEach(function (n) {
+        var v = $('at-v-' + n), on = (n === 'idle' && s === 'idle') || (n === 'think' && s === 'thinking') || (n === 'talk' && s === 'talking');
+        if (on) { v.play().catch(function () {}); } else { v.pause(); }
+      });
+    }
+  }
+  function addMsg(cls, text, sources) {
+    var el = document.createElement('div');
+    el.className = 'at-msg ' + cls;
+    el.textContent = text;
+    if (sources && sources.length) {
+      var box = document.createElement('div'); box.className = 'at-src';
+      var b = document.createElement('b'); b.textContent = '根拠にした資料'; box.appendChild(b);
+      var ul = document.createElement('ul');
+      sources.forEach(function (s) { var li = document.createElement('li'); li.textContent = s.name; ul.appendChild(li); });
+      box.appendChild(ul); el.appendChild(box);
+    }
+    log.appendChild(el);
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return el;
+  }
+  function post(body) {
+    // text/plain で送る（GASは事前確認の通信に答えられないため）
+    return fetch(CONFIG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); });
+  }
+  function showClosed() { form.hidden = true; $('at-suggest').hidden = true; log.hidden = true; voiceBtn.hidden = true; $('at-closed').hidden = false; setState('idle'); }
+
+  function speak(messageId) {
+    return post({ action: 'tts', message_id: messageId }).then(function (r) {
+      if (!r || !r.ok || !state.voiceOn) return;
+      audio.src = 'data:' + r.mime + ';base64,' + r.audio;
+      setState('talking');
+      return audio.play().catch(function () { setState('idle'); });
+    }).catch(function () {});
+  }
+  audio.addEventListener('ended', function () { setState('idle'); });
+  audio.addEventListener('pause', function () { if (root.getAttribute('data-state') === 'talking') setState('idle'); });
+
+  function ask(q) {
+    q = (q || '').trim();
+    if (!q || state.busy) return;
+    state.busy = true; send.disabled = true; input.value = '';
+    audio.pause();
+    if (state.voiceOn) { // スマホは「押した瞬間」に一度鳴らしておかないと、あとで音が出ない
+      audio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+      audio.play().catch(function () {});
+    }
+    addMsg('at-q', q);
+    setState('thinking');
+    post({ action: 'chat', question: q, conversation_id: state.conversation, user: state.user }).then(function (r) {
+      if (r && r.kind === 'teishi') { showClosed(); return; }
+      if (r && r.conversation_id) state.conversation = r.conversation_id;
+      addMsg('at-a', (r && r.answer) || 'すみません、うまく答えられませんでした。少し時間をおいて、もう一度お試しください。', r && r.sources);
+      setState('idle');
+      if (r && r.ok && r.voice && state.voiceOn && r.message_id) return speak(r.message_id);
+    }).catch(function () {
+      addMsg('at-a', 'すみません、通信がうまくいきませんでした。少し時間をおいて、もう一度お試しください。');
+      setState('idle');
+    }).then(function () { state.busy = false; send.disabled = false; });
+  }
+
+  form.addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); });
+  voiceBtn.addEventListener('click', function () {
+    state.voiceOn = !state.voiceOn;
+    voiceBtn.setAttribute('aria-pressed', String(state.voiceOn));
+    voiceBtn.textContent = '声で聞く：' + (state.voiceOn ? 'オン' : 'オフ');
+    if (!state.voiceOn) audio.pause();
+  });
+  SUGGEST.forEach(function (s) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = s;
+    b.addEventListener('click', function () { ask(s); });
+    $('at-suggest').appendChild(b);
+  });
+
+  setNotice(); setState('idle');
+  fetch(CONFIG.GAS_URL + '?action=status').then(function (r) { return r.json(); }).then(function (r) {
+    if (r.stopped) { showClosed(); return; }
+    state.voiceAvailable = !!r.voice;
+    voiceBtn.hidden = !r.voice;
+    setNotice();
+    addMsg('at-a', GREETING);
+  }).catch(function () { showClosed(); });
+})();
+</script>

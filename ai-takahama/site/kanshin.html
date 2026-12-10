@@ -1,0 +1,47 @@
+<!--
+  「みなさんの関心事」ページ（WordPressの「カスタムHTML」ブロックに貼る）
+  出すのは、分類ごとの件数と、先生が公開を「はい」にした要約だけ。
+-->
+<div id="at-kanshin">
+  <p class="ak-lead" id="ak-lead">集計を読み込んでいます…</p>
+  <div id="ak-list"></div>
+  <p class="ak-note">AIたかはまに寄せられた質問を、個人が分かる部分を取り除いたうえで分類したものです。質問の原文や日時は公開していません。</p>
+</div>
+<style>
+#at-kanshin{max-width:720px;margin:0 auto;font-size:17px;line-height:1.8;color:#1c2420;
+  font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+#at-kanshin .ak-row{margin:0 0 18px}
+#at-kanshin .ak-head{display:flex;justify-content:space-between;font-weight:700}
+#at-kanshin .ak-bar{height:14px;background:#f2f6f3;border-radius:7px;overflow:hidden}
+#at-kanshin .ak-bar span{display:block;height:100%;background:#1f7a4d;border-radius:7px}
+#at-kanshin ul{margin:6px 0 0;padding-left:1.2em;font-size:15px}
+#at-kanshin .ak-note{margin-top:24px;font-size:14px;color:#4a5a51}
+</style>
+<script>
+(function () {
+  var GAS_URL = (window.AI_TAKAHAMA_CONFIG && window.AI_TAKAHAMA_CONFIG.GAS_URL) || 'https://script.google.com/macros/s/ここに中継係のアドレス/exec';
+  var lead = document.getElementById('ak-lead'), list = document.getElementById('ak-list');
+  fetch(GAS_URL + '?action=kanshin').then(function (r) { return r.json(); }).then(function (d) {
+    var items = (d.items || []).filter(function (x) { return x.count > 0; });
+    if (!items.length) { lead.textContent = 'まだ集計がありません。'; return; }
+    lead.textContent = d.as_of + ' までの' + d.period_days + '日間に寄せられた質問です。';
+    var max = Math.max.apply(null, items.map(function (x) { return x.count; }));
+    items.forEach(function (x) {
+      var row = document.createElement('div'); row.className = 'ak-row';
+      var head = document.createElement('div'); head.className = 'ak-head';
+      var a = document.createElement('span'); a.textContent = x.category;
+      var b = document.createElement('span'); b.textContent = x.count + '件';
+      head.appendChild(a); head.appendChild(b); row.appendChild(head);
+      var bar = document.createElement('div'); bar.className = 'ak-bar';
+      var fill = document.createElement('span'); fill.style.width = Math.max(4, Math.round(x.count / max * 100)) + '%';
+      bar.appendChild(fill); row.appendChild(bar);
+      if (x.summaries && x.summaries.length) {
+        var ul = document.createElement('ul');
+        x.summaries.forEach(function (s) { var li = document.createElement('li'); li.textContent = s; ul.appendChild(li); });
+        row.appendChild(ul);
+      }
+      list.appendChild(row);
+    });
+  }).catch(function () { lead.textContent = '集計を読み込めませんでした。'; });
+})();
+</script>
