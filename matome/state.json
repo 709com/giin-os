@@ -1803,7 +1803,7 @@
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
  "last_post_at": "2026-12-11 12:06",
- "last_run": "2026-12-11 16:06",
+ "last_run": "2026-12-11 20:17",
  "last_new_item_at": "2026-12-11 13:18",
  "slots_done": {
   "2026-11-12": [],
@@ -1975,6 +1975,32 @@
     "row": 289,
     "title": "保健師、助産師、看護師の資格を有する方へ（登録者募集）",
     "why": "返信の末尾が「締切は特」で切れており、締切があるかのように読めるため、投稿前に直す必要がある。",
+    "sent": true
+   }
+  ],
+  "2026-12-11": [
+   {
+    "row": 310,
+    "title": "議会運営委員会（令和8年11月定例議会） の審議内容・資料",
+    "why": "点検できない（Claude APIの呼び出しに失敗：WorkloadIdentityError）",
+    "sent": true
+   },
+   {
+    "row": 151,
+    "title": "意見書・要請書等",
+    "why": "点検できない（Claude APIの呼び出しに失敗：WorkloadIdentityError）",
+    "sent": true
+   },
+   {
+    "row": 152,
+    "title": "議案等の議決結果",
+    "why": "点検できない（Claude APIの呼び出しに失敗：WorkloadIdentityError）",
+    "sent": true
+   },
+   {
+    "row": 153,
+    "title": "一般質問要旨",
+    "why": "点検できない（Claude APIの呼び出しに失敗：WorkloadIdentityError）",
     "sent": true
    }
   ]
