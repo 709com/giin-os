@@ -467,11 +467,11 @@
  "meeting_pages": {
   "https://www.city.bunkyo.lg.jp/b046/kugikai/p000056.html": {
    "published": true,
-   "sig": "e80772e244b3d40dd4fc053c91ebfc2c"
+   "sig": "cc7e2233aab3298b7ba24d43c7c5b34a"
   },
   "https://www.city.bunkyo.lg.jp/kugikai/p007924.html": {
    "published": true,
-   "sig": "3ffded6b09125a336237bf590b0a4641"
+   "sig": "9e956422639ae89d8951baee3792733b"
   },
   "https://www.city.bunkyo.lg.jp/kugikai/p007919.html": {
    "published": true,
@@ -1096,6 +1096,26 @@
    "post_on": "2026-12-11",
    "expires": "2026-12-18",
    "created": "2026-12-11 07:05"
+  },
+  "型3|materials|https://www.city.bunkyo.lg.jp/b046/kugikai/p000056.html|cc7e2233": {
+   "型": "型3",
+   "title": "議会運営委員会（令和8年11月定例議会） の審議内容・資料",
+   "url": "https://www.city.bunkyo.lg.jp/b046/kugikai/p000056.html",
+   "row": 310,
+   "status": "未",
+   "post_on": "2026-12-11",
+   "expires": "2026-12-18",
+   "created": "2026-12-11 12:06"
+  },
+  "型3|materials|https://www.city.bunkyo.lg.jp/kugikai/p007924.html|9e956422": {
+   "型": "型3",
+   "title": "全員協議会（令和8年11月定例議会） の審議内容・資料",
+   "url": "https://www.city.bunkyo.lg.jp/kugikai/p007924.html",
+   "row": 311,
+   "status": "未",
+   "post_on": "2026-12-11",
+   "expires": "2026-12-18",
+   "created": "2026-12-11 12:06"
   }
  },
  "posted": {
@@ -1758,8 +1778,8 @@
   "stock_changed_69:2026-11-21": "2026-11-21 12:06",
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
- "last_post_at": "2026-12-11 07:05",
- "last_run": "2026-12-11 07:05",
+ "last_post_at": "2026-12-11 12:06",
+ "last_run": "2026-12-11 12:06",
  "last_new_item_at": "2026-12-11 07:05",
  "slots_done": {
   "2026-11-12": [],
@@ -1896,7 +1916,8 @@
    20
   ],
   "2026-12-11": [
-   7
+   7,
+   12
   ]
  },
  "claude_key_bad": false,
