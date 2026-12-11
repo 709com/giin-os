@@ -406,6 +406,9 @@
    "https://www.city.bunkyo.lg.jp/b046/kugikai/p000030.html",
    "https://www.city.bunkyo.lg.jp/b046/kugikai/p000040.html",
    "https://www.city.bunkyo.lg.jp/b046/kugikai/p000025.html"
+  ],
+  "https://www.city.bunkyo.lg.jp/kugikai/oshirase/honkaigi/r09/index.html": [
+   "https://www.city.bunkyo.lg.jp/kugikai/p007928.html"
   ]
  },
  "sessions": {
@@ -468,6 +471,11 @@
    "title": "区議会の日程・審議内容（令和8年1月20日）",
    "last_date": "2026-01-20",
    "first_date": "2026-01-20"
+  },
+  "https://www.city.bunkyo.lg.jp/kugikai/p007928.html": {
+   "title": "区議会の日程・審議内容（令和9年2月定例議会）",
+   "last_date": "2027-03-12",
+   "first_date": "2027-02-08"
   }
  },
  "meeting_pages": {
@@ -1795,7 +1803,7 @@
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
  "last_post_at": "2026-12-11 12:06",
- "last_run": "2026-12-11 13:18",
+ "last_run": "2026-12-11 16:06",
  "last_new_item_at": "2026-12-11 13:18",
  "slots_done": {
   "2026-11-12": [],
