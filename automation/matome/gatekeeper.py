@@ -100,12 +100,11 @@ def review(parent, replies, url, today):
     post = parent + "".join("\n\n―― 返信 ――\n" + r for r in replies)
     prompt = PROMPT.format(today=today.isoformat(), post=post, source=source)
     try:
-        import anthropic
-        client = anthropic.Anthropic()
-        msg = client.messages.create(model=MODEL, max_tokens=1500, messages=[{"role": "user", "content": prompt}])
+        from .util import claude_client
+        msg = claude_client().messages.create(model=MODEL, max_tokens=1500, messages=[{"role": "user", "content": prompt}])
         out = "".join(b.text for b in msg.content if b.type == "text")
     except Exception as e:
-        return False, f"点検できない（Claude APIの呼び出しに失敗：{type(e).__name__}）", {}
+        return False, f"点検できない（Claude APIの呼び出しに失敗：{type(e).__name__} {str(e)[:100]}）", {}
     m = re.search(r"\{.*\}", out, re.S)
     try:
         d = json.loads(m.group(0)) if m else None

@@ -144,6 +144,19 @@ def claude_ready():
                 and (os.environ.get("ANTHROPIC_IDENTITY_TOKEN_FILE") or os.environ.get("ANTHROPIC_IDENTITY_TOKEN")))
 
 
+_CLAUDE_CLIENT = None
+
+
+def claude_client():
+    """Claudeの呼び出し口を1つだけ作って使い回す（2026-12-12 追加）。
+    ID連携の通行証（GitHubのトークン）は1回しか交換できないため、点検のたびに作り直すと2回目から失敗する"""
+    global _CLAUDE_CLIENT
+    if _CLAUDE_CLIENT is None:
+        import anthropic
+        _CLAUDE_CLIENT = anthropic.Anthropic()
+    return _CLAUDE_CLIENT
+
+
 def claude_auth_kind():
     import os
     return "APIキー" if os.environ.get("ANTHROPIC_API_KEY", "").strip() else "ID連携"
