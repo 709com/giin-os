@@ -34,24 +34,20 @@ jobs:
           if [ -z "$M" ]; then if [ "$H" = "23" ]; then M=digest; else M=patrol; fi; fi
           echo "mode=$M" >> "$GITHUB_OUTPUT"
       - name: AnthropicのID連携用の短命トークンを取る（設定があるときだけ）
-        if: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID != '' }}
+        continue-on-error: true   # 取れなかったときは従来のAPIキーで動く
         run: |
           curl -sS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -r .value > "$RUNNER_TEMP/anthropic-jwt"
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -r ".value // empty" > "$RUNNER_TEMP/anthropic-jwt"
           test -s "$RUNNER_TEMP/anthropic-jwt" && echo "ID連携のトークンを取得"
       - run: |
           # ID連携の設定があるときはAPIキーを外す（キーがあるとそちらが優先されるため。空文字でも優先されるので unset する）
-          if [ -n "$ANTHROPIC_FEDERATION_RULE_ID" ]; then unset ANTHROPIC_API_KEY; export ANTHROPIC_IDENTITY_TOKEN_FILE="$RUNNER_TEMP/anthropic-jwt";
-          else unset ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID ANTHROPIC_SERVICE_ACCOUNT_ID ANTHROPIC_WORKSPACE_ID; fi
-          [ -z "$ANTHROPIC_SERVICE_ACCOUNT_ID" ] && unset ANTHROPIC_SERVICE_ACCOUNT_ID
-          [ -z "$ANTHROPIC_WORKSPACE_ID" ] && unset ANTHROPIC_WORKSPACE_ID
+          if [ -n "$ANTHROPIC_FEDERATION_RULE_ID" ] && [ -s "$RUNNER_TEMP/anthropic-jwt" ]; then unset ANTHROPIC_API_KEY; export ANTHROPIC_IDENTITY_TOKEN_FILE="$RUNNER_TEMP/anthropic-jwt";
+          else unset ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID; fi
           PYTHONPATH=automation python -m matome.patrol ${{ steps.mode.outputs.mode }} ${{ github.event.inputs.row }}
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
-          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
-          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
-          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+          ANTHROPIC_FEDERATION_RULE_ID: fdrl_01Fcruk5zvcxZNEZbc9DhpVC   # Consoleのルール giin-os-main（合鍵ではない）
+          ANTHROPIC_ORGANIZATION_ID: dce0b52f-1133-4232-8ed2-b435c8e428c3
           LINE_CHANNEL_TOKEN: ${{ secrets.LINE_CHANNEL_TOKEN }}
           LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
           GSHEETS_SA_JSON: ${{ secrets.GSHEETS_SA_JSON }}
