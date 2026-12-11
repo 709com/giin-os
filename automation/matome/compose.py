@@ -274,9 +274,8 @@ def compose_type2(item, text):
     prompt = PROMPT_T2.format(title=item["title"], creator=item.get("creator", ""), subject=item.get("subject", ""),
                               url=item["url"], text=text[:7000])
     try:
-        import anthropic
-        client = anthropic.Anthropic()
-        msg = client.messages.create(model=os.environ.get("MATOME_MODEL", "claude-sonnet-5-5"),
+        from .util import claude_client
+        msg = claude_client().messages.create(model=os.environ.get("MATOME_MODEL", "claude-sonnet-5-5"),
                                      max_tokens=1500, messages=[{"role": "user", "content": prompt}])
     except Exception as e:   # 鍵が無効・通信エラーでも巡回は止めず、件名とリンクだけの形に落とす
         parent, reply = fallback_type2(item)

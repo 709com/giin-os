@@ -783,8 +783,8 @@ class Patrol:
         kind = claude_auth_kind()
         if kind == "ID連携":   # 2026-12-11 先生決定：APIキーの代わりに GitHub Actions のID連携（短命トークン）で呼ぶ
             try:
-                import anthropic
-                anthropic.Anthropic().models.list(limit=1)
+                from .util import claude_client
+                claude_client().models.list(limit=1)
                 code = 200
             except Exception as e:
                 code = getattr(e, "status_code", None)
