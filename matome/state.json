@@ -1804,7 +1804,7 @@
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
  "last_post_at": "2026-12-11 12:06",
- "last_run": "2026-12-12 06:12",
+ "last_run": "2026-12-12 07:06",
  "last_new_item_at": "2026-12-11 13:18",
  "slots_done": {
   "2026-11-12": [],
@@ -2004,6 +2004,26 @@
     "title": "一般質問要旨",
     "why": "点検できない（Claude APIの呼び出しに失敗：WorkloadIdentityError）",
     "sent": true
+   }
+  ],
+  "2026-12-12": [
+   {
+    "row": 141,
+    "title": "ファミリー・サポート・センター事業",
+    "why": "点検できない（Claude APIの呼び出しに失敗：WorkloadIdentityError）",
+    "sent": false
+   },
+   {
+    "row": 142,
+    "title": "就学援助（小・中学校でかかる費用の援助）",
+    "why": "点検できない（Claude APIの呼び出しに失敗：WorkloadIdentityError）",
+    "sent": false
+   },
+   {
+    "row": 143,
+    "title": "文京区育成室（学童保育）について",
+    "why": "点検できない（Claude APIの呼び出しに失敗：WorkloadIdentityError）",
+    "sent": false
    }
   ]
  },
