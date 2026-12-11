@@ -84,8 +84,9 @@ def review(parent, replies, url, today):
     """戻り値：(ok, 理由, 詳細dict)。ok が False なら出さない"""
     if os.environ.get("MATOME_GATE", "オン") == "オフ":
         return True, "ゲートキーパーはオフ", {}
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        return False, "点検できない（AnthropicのAPIキーが無い）", {}
+    from .util import claude_ready
+    if not claude_ready():
+        return False, "点検できない（AnthropicのAPIキー・ID連携が無い）", {}
     urls = []
     for u in [url] + URL_RE.findall("\n".join(replies)):
         u = (u or "").strip()

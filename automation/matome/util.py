@@ -133,3 +133,17 @@ def md_to_date(md, base=None, year=None):
         except ValueError:
             pass
     return min(cands, key=lambda x: abs((x - base).days))
+
+
+def claude_ready():
+    """Claudeを呼べる設定があるか：APIキー、またはID連携（Workload Identity Federation）の環境変数（2026-12-11 追加）"""
+    import os
+    if os.environ.get("ANTHROPIC_API_KEY", "").strip():
+        return True
+    return bool(os.environ.get("ANTHROPIC_FEDERATION_RULE_ID") and os.environ.get("ANTHROPIC_ORGANIZATION_ID")
+                and (os.environ.get("ANTHROPIC_IDENTITY_TOKEN_FILE") or os.environ.get("ANTHROPIC_IDENTITY_TOKEN")))
+
+
+def claude_auth_kind():
+    import os
+    return "APIキー" if os.environ.get("ANTHROPIC_API_KEY", "").strip() else "ID連携"
