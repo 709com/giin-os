@@ -49,7 +49,7 @@ function create(opts = {}) {
       const q = body.messages[0].content.replace('質問文：\n', '');
       if (/Claude故障/.test(q)) return resp(529, { error: 'overloaded' });
       return resp(200, { stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify({
-        masked: q.replace(/山田太郎/g, '【伏せ字】'), category: /おむつ|保育/.test(q) ? '子育て' : 'その他', summary: 'おむつ定期便の提案', urgent: /つらくて眠れない/.test(q) }) }] });
+        masked: q.replace(/山田太郎/g, '【伏せ字】'), category: /おむつ|保育/.test(q) ? '子育て' : 'その他', summary: 'おむつ定期便の提案', urgent: /つらくて眠れない/.test(q), senkyo: /誰がいいと思う|情勢/.test(q) }) }] });
     },
     eleven() { return resp(200, '', [73, 68, 51]); }
   }, opts.backends);

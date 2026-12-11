@@ -82,7 +82,7 @@ test('緊急の語：窓口の定型文、先生へメール、電話番号は�
   assert.strictEqual(h.mails.length, 1);
   assert.ok(!h.mails[0].body.includes('1111'));
   assert.strictEqual(h.calls.length, 0);
-  h.setSetting('子ども家庭支援センターの電話', '03-0000-0000');
+  h.setSetting('こども家庭支援センターの電話', '03-0000-0000');
   assert.ok(h.post({ action: 'chat', question: '助けてください' }).answer.includes('（電話 03-0000-0000）'));
 });
 
@@ -170,4 +170,21 @@ test('関心事：緊急と選挙は数えない。要約は「はい」の行�
 test('ブログ本文の整形', () => {
   const { ctx } = create();
   assert.strictEqual(ctx.htmlToText('<p>一行目<br>二行目</p><script>x()</script><p>三&amp;四</p>'), '一行目\n二行目\n三&四');
+});
+
+test('選挙は内容で判断：制度の質問は止めず、投票先の相談は語がなくても止める', () => {
+  const h = create();
+  assert.strictEqual(h.ctx.checkInput('選挙管理委員会の仕事は何ですか'), null);
+  assert.strictEqual(h.ctx.checkInput('投票所のバリアフリーについて聞いたことは'), null);
+  assert.strictEqual(h.post({ action: 'chat', question: '選挙管理委員会の仕事は何ですか' }).kind, 'answer');
+  const r = h.post({ action: 'chat', question: '次は誰がいいと思う？' });
+  assert.strictEqual(r.kind, 'senkyo');
+  assert.deepStrictEqual(r.sources, []);
+  assert.strictEqual(h.sheets['会話ログ'].rows[2][3], '選挙（定型文）');
+});
+
+test('Claudeに頼めないときは安全側：「選挙」を含む質問は定型文', () => {
+  const h = create();
+  assert.strictEqual(h.post({ action: 'chat', question: 'Claude故障の試験 選挙管理委員会の仕事は' }).kind, 'senkyo');
+  assert.strictEqual(h.post({ action: 'chat', question: 'Claude故障の試験 公園の話' }).kind, 'answer');
 });
