@@ -777,15 +777,28 @@ class Patrol:
     def check_claude_key(self):
         """AnthropicのAPIキーが使えるかを、料金のかからない「モデル一覧」で確かめる（2026-11-13 追加）"""
         import os, requests
-        key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-        if not key:
-            self.say("Claude鍵：未設定"); self.alert("claude_key", "AnthropicのAPIキー（ANTHROPIC_API_KEY）が設定されていません"); return
-        try:
-            r = requests.get("https://api.anthropic.com/v1/models", headers={"x-api-key": key, "anthropic-version": "2023-06-01"}, timeout=20)
-        except Exception as e:
-            self.say(f"Claude鍵：確認できず（通信エラー {type(e).__name__}）"); return
+        from .util import claude_ready, claude_auth_kind
+        if not claude_ready():
+            self.say("Claude鍵：未設定"); self.alert("claude_key", "AnthropicのAPIキー・ID連携のどちらも設定されていません"); return
+        kind = claude_auth_kind()
+        if kind == "ID連携":   # 2026-12-11 先生決定：APIキーの代わりに GitHub Actions のID連携（短命トークン）で呼ぶ
+            try:
+                import anthropic
+                anthropic.Anthropic().models.list(limit=1)
+                code = 200
+            except Exception as e:
+                code = getattr(e, "status_code", None)
+                if code is None:
+                    self.say(f"Claude鍵：確認できず（ID連携 {type(e).__name__}: {str(e)[:120]}）"); return
+            r = type("R", (), {"status_code": code})()
+        else:
+            key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+            try:
+                r = requests.get("https://api.anthropic.com/v1/models", headers={"x-api-key": key, "anthropic-version": "2023-06-01"}, timeout=20)
+            except Exception as e:
+                self.say(f"Claude鍵：確認できず（通信エラー {type(e).__name__}）"); return
         if r.status_code == 200:
-            self.say("Claude鍵：有効")
+            self.say(f"Claude鍵：有効（{kind}）")
             if self.state.get("claude_key_bad"):
                 self.state["claude_key_bad"] = False
                 self.alerts.append("AnthropicのAPIキーが使えるようになりました（区のお知らせの文面づくりが再開します）")
@@ -871,7 +884,8 @@ def check_keys():
     x = XClient(dry_run=False)
     print("X鍵の方式:", x.mode or "未登録")
     print("台帳の鍵（GSHEETS_SA_JSON）:", "あり" if os.environ.get("GSHEETS_SA_JSON") else "なし（リポジトリ内のファイルに書きます）")
-    print("Claudeの鍵（ANTHROPIC_API_KEY）:", "あり" if os.environ.get("ANTHROPIC_API_KEY") else "なし")
+    from .util import claude_ready, claude_auth_kind
+    print("Claudeの鍵:", claude_auth_kind() if claude_ready() else "なし")
     if not x.can_post:
         print("結果: Xの鍵が見つかりません。Secretsの名前を確かめてください"); return 1
     try:

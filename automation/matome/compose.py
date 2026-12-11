@@ -263,9 +263,10 @@ URL：{url}
 
 def compose_type2(item, text):
     """Claude（Sonnet）に型2を書かせ、約束ごとに外れたら件名とリンクだけの安全な形に落とす"""
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    from .util import claude_ready
+    if not claude_ready():
         parent, reply = fallback_type2(item)
-        return parent, [reply], ["ANTHROPIC_API_KEY が無いので件名とリンクだけ"]
+        return parent, [reply], ["Claudeの鍵（APIキー・ID連携）が無いので件名とリンクだけ"]
     prompt = PROMPT_T2.format(title=item["title"], creator=item.get("creator", ""), subject=item.get("subject", ""),
                               url=item["url"], text=text[:7000])
     try:
