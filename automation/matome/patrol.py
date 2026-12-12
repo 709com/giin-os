@@ -726,6 +726,11 @@ class Patrol:
                 ok, why, _ = G.review(parent, replies, r.get("URL", ""), self.today)
                 if ok:
                     break
+                if why.startswith(("点検できない（Claude API", "点検できない（AnthropicのAPIキー")):
+                    # 通信・鍵の不具合は文面の問題ではないので、行は書き換えずにこの枠を見送る（2026-12-12 追加）
+                    self.say(f"{start}時の枠：点検が動かないため投稿を見送り（{r['_row']}行目は書き換えていません。{why}）")
+                    self.alert("gate_error", f"ゲートキーパーが動きません（{why}）")
+                    return
                 tried.add(r["_row"]); got = None
                 self.gate_stop(r, why)
             if not got:
