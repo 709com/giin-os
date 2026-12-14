@@ -438,7 +438,13 @@ function formatAlertMessage(keys, files, dl) {
     }
     out.push('');
   }
-  if (dl) out.push(dl.ok ? `💾 マイドライブ「SideBooks新着」の ${dl.day} に保存済み` : '💾 保存できませんでした。SideBooksで直接見てください');
+  if (dl) {
+    out.push(dl.ok ? `💾 マイドライブ「SideBooks新着」の ${dl.day} に${dl.ok}件保存しました` : '💾 保存できませんでした。SideBooksで直接見てください');
+    const ngCount = Array.isArray(dl.ng) ? dl.ng.length : dl.ng;
+    if (ngCount) out.push(`⚠️ 保存できなかったもの ${ngCount}件（次の回にやり直します。お急ぎならSideBooksで）`);
+    if (Array.isArray(dl.ng)) dl.ng.forEach((x) => out.push(`　・${x.split('：')[0]}`));
+    if (dl.gaveUp && dl.gaveUp.length) out.push('⚠️ 5回試しても保存できなかったもの（SideBooksで直接）', ...dl.gaveUp.map((x) => `　・${x.split('：')[0]}`));
+  }
   out.push('意見書を作るなら、Claudeに「幹事長会の資料から意見書の骨子を」と一言。');
   return out.join('\n').trim();
 }
@@ -526,22 +532,41 @@ async function watchRun(page, prev, started) {
   } catch (e) { log('注意：新着ファイル画面を読めませんでした'); }
 
   const keys = Object.keys(found).sort();
-  if (!keys.length) { console.log('幹事長会・議会運営委員会の新着なし'); return; }
+  // 前に保存できなかった幹事長会・議運の資料は、日中の確認でも取り直す（2026-12-14 先生のOK）
+  const pending = { ...(prev.pending_downloads || {}) };
+  const retryKeys = NO_DOWNLOAD ? [] : Object.keys(pending).filter((k) => !found[k] && prev.files[k] && isWatchedPath(prev.files[k].folder));
+  if (!keys.length) console.log('幹事長会・議会運営委員会の新着なし');
+  if (!keys.length && !retryKeys.length) return;
   keys.forEach((k) => console.log('【目立たせる新着】' + k));
 
   let dl = null;
   if (!NO_DOWNLOAD) {
     const day = started.toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
     const dir = path.join(saveRoot(), day);
-    let ok = 0;
-    for (const k of keys) { const r = await downloadOne(page, found[k], dir); if (r.ok) ok++; await sleep(WAIT_MS); }
-    dl = { ok, day };
-    console.log(`保存：${ok}件（${dir}）`);
+    let ok = 0; let retried = 0; const ng = []; const gaveUp = [];
+    for (const k of [...keys, ...retryKeys]) {
+      const item = found[k] || prev.files[k];
+      let r;
+      try { r = await downloadOne(page, item, dir); } catch (e) { r = { ok: false, why: '画面を開けませんでした' }; }
+      if (r.ok) {
+        delete pending[k];
+        if (found[k]) ok++; else retried++;
+      } else {
+        pending[k] = (pending[k] || 0) + 1;
+        if (pending[k] >= 5) { delete pending[k]; gaveUp.push(`${item.name}：${r.why}`); } else ng.push(`${item.name}：${r.why}`);
+      }
+      await sleep(WAIT_MS);
+    }
+    dl = { ok, ng, gaveUp, day };
+    console.log(`保存：${ok + retried}件（${dir}）` + (retried ? `（うち前回までに保存できなかった分 ${retried}件）` : '')
+      + (ng.length ? `\n保存できなかったもの（次の回にやり直します）：\n${ng.join('\n')}` : '')
+      + (gaveUp.length ? `\n5回試しても保存できなかったもの（SideBooksで直接見てください）：\n${gaveUp.join('\n')}` : ''));
   }
   // 見つけたものだけ記録に足す（ほかの新着は、翌朝のふだんの確認で知らせる）
-  const merged = { ...prev, files: { ...prev.files, ...found }, folders: [...(prev.folders || []), ...newFolders], watch_at: started.toISOString() };
+  const merged = { ...prev, files: { ...prev.files, ...found }, folders: [...(prev.folders || []), ...newFolders], pending_downloads: pending, watch_at: started.toISOString() };
   fs.writeFileSync(SNAPSHOT, JSON.stringify(merged, null, 1));
-  if (!NO_LINE) await sendLine(formatAlertMessage(keys, found, dl));
+  if (!NO_LINE && keys.length) await sendLine(formatAlertMessage(keys, found, dl));
+  else if (!NO_LINE && dl && dl.gaveUp.length) await sendLine(formatGaveUpMessage(dl.gaveUp, started));
 }
 
 // 朝の確認と1時間ごとの確認が重ならないようにする
