@@ -1,0 +1,27 @@
+name: Claude接続の確認（手で動かす・ID連携）
+# 02・04・05と同じ呼び出し口（automation/common.py）で、Claudeに「つながるか」だけを確かめる（2026-12-15 追加）。
+# 料金のかからない「モデル一覧」を1件読むだけ。LINEには何も送らず、ファイルも書き換えない。
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install anthropic requests
+      - run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "automation")
+          from common import claude_client
+          for i in (1, 2):   # 2回呼んで、2回目も失敗しないことを見る
+              m = claude_client().models.list(limit=1)
+              print(f"{i}回目：つながりました（モデル {m.data[0].id}）")
+          PY
+        env:
+          ANTHROPIC_FEDERATION_RULE_ID: fdrl_01Fcruk5zvcxZNEZbc9DhpVC   # Consoleのルール giin-os-main（合鍵ではない）
+          ANTHROPIC_ORGANIZATION_ID: dce0b52f-1133-4232-8ed2-b435c8e428c3
+          ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/anthropic-jwt

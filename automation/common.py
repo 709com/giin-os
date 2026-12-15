@@ -5,9 +5,53 @@ import anthropic
 
 UA = {"User-Agent": "GiinOS/1.0 (takahama office; contact: SET_YOUR_EMAIL)"}
 
+_CLIENT = None
+
+
+def _refresh_identity_token():
+    """GitHub Actions のID連携（2026-12-15 先生決定・案B）：GitHubの短命の通行証を取り直してファイルに書く。
+    通行証は1回しか交換できず数分で切れるので、Claudeを呼ぶ前に毎回取り直す。
+    ID連携の設定がないとき（手元など）や取れなかったときは何もせず、APIキーで動く。"""
+    url = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL")
+    tok = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    path = os.environ.get("ANTHROPIC_IDENTITY_TOKEN_FILE")
+    if not (url and tok and path and os.environ.get("ANTHROPIC_FEDERATION_RULE_ID")):
+        return False
+    try:
+        r = requests.get(f"{url}&audience=https://api.anthropic.com",
+                         headers={"Authorization": f"Bearer {tok}"}, timeout=30)
+        value = r.json().get("value") if r.ok else None
+    except Exception as e:
+        print(f"ID連携の通行証を取れず（{type(e).__name__}）。APIキーで動きます")
+        return False
+    if not value:
+        print(f"ID連携の通行証を取れず（{r.status_code}）。APIキーで動きます")
+        return False
+    with open(path, "w") as f:
+        f.write(value)
+    return True
+
+
+def claude_client():
+    """Claudeの呼び出し口を1つだけ作って使い回す。
+    ID連携が使えるときはAPIキーを外す（キーが残っているとそちらが優先されるため）"""
+    global _CLIENT
+    federated = _refresh_identity_token()
+    if _CLIENT is None:
+        if federated:
+            os.environ.pop("ANTHROPIC_API_KEY", None)
+            print("Claude：ID連携で呼びます")
+        else:
+            for k in ("ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID", "ANTHROPIC_IDENTITY_TOKEN_FILE"):
+                os.environ.pop(k, None)
+            print("Claude：APIキーで呼びます")
+        _CLIENT = anthropic.Anthropic()
+    return _CLIENT
+
+
 def claude(prompt, use_web=False, pdf_bytes=None, max_tokens=3000):
     """Claude APIを1回呼び、テキストを返す"""
-    client = anthropic.Anthropic()
+    client = claude_client()
     content = []
     if pdf_bytes:
         import base64
