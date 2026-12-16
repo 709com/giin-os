@@ -243,9 +243,9 @@
   },
   "https://www.city.bunkyo.lg.jp/b017/p003309.html": {
    "first": "2026-10-09",
-   "last": "2026-10-09",
+   "last": "2026-12-15",
    "title": "文京区地域包括ケア推進委員会の開催のご案内",
-   "count": 3
+   "count": 4
   },
   "https://www.city.bunkyo.lg.jp/b028/p001465.html": {
    "first": "2026-10-05",
@@ -315,9 +315,9 @@
   },
   "https://www.city.bunkyo.lg.jp/b007/p006319.html": {
    "first": "2026-11-13",
-   "last": "2026-11-13",
+   "last": "2026-12-16",
    "title": "入札公告",
-   "count": 3
+   "count": 4
   },
   "https://www.city.bunkyo.lg.jp/b006/p006744.html": {
    "first": "2026-11-17",
@@ -1811,7 +1811,18 @@
     "url": "https://www.city.bunkyo.lg.jp/b014/p007628.html"
    }
   ],
-  "2026-12-16": []
+  "2026-12-16": [
+   {
+    "title": "入札公告",
+    "creator": "総務部契約管財課",
+    "url": "https://www.city.bunkyo.lg.jp/b007/p006319.html"
+   },
+   {
+    "title": "文京区地域包括ケア推進委員会の開催のご案内",
+    "creator": "福祉部高齢福祉課",
+    "url": "https://www.city.bunkyo.lg.jp/b017/p003309.html"
+   }
+  ]
  },
  "pending_replies": [],
  "alerts": {
@@ -1827,8 +1838,8 @@
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
  "last_post_at": "2026-12-15 20:06",
- "last_run": "2026-12-16 07:06",
- "last_new_item_at": "2026-12-15 20:06",
+ "last_run": "2026-12-16 12:05",
+ "last_new_item_at": "2026-12-16 12:05",
  "slots_done": {
   "2026-11-12": [],
   "2026-11-13": [],
