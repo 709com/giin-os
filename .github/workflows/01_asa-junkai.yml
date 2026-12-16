@@ -4,7 +4,7 @@ on:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    permissions: { contents: write }
+    permissions: { contents: write, id-token: write }   # id-token: AnthropicのID連携（12月16日 先生OK。APIキーの期限切れ対策。02〜05と同じ）
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -13,6 +13,9 @@ jobs:
       - run: python automation/monitor.py
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_FEDERATION_RULE_ID: fdrl_01Fcruk5zvcxZNEZbc9DhpVC   # Consoleのルール giin-os-main（合鍵ではない。06と同じ）
+          ANTHROPIC_ORGANIZATION_ID: dce0b52f-1133-4232-8ed2-b435c8e428c3
+          ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/anthropic-jwt
           LINE_CHANNEL_TOKEN: ${{ secrets.LINE_CHANNEL_TOKEN }}
           LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
       - name: 記録をコミット
