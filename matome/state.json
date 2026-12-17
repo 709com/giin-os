@@ -572,7 +572,8 @@
   "https://www.city.bunkyo.lg.jp/documents/6807/1022zenkyo.pdf",
   "https://www.city.bunkyo.lg.jp/documents/6807/1117giun.pdf",
   "https://www.city.bunkyo.lg.jp/documents/6807/1117zenkyo.pdf",
-  "https://www.city.bunkyo.lg.jp/documents/6807/1125kodomo_syuusei.pdf"
+  "https://www.city.bunkyo.lg.jp/documents/6807/1125kodomo_syuusei.pdf",
+  "https://www.city.bunkyo.lg.jp/documents/6807/1126zichi.pdf"
  ],
  "candidates": {
   "型3|sokuho|2026-11-12|21": {
@@ -1174,6 +1175,16 @@
    "post_on": "2026-12-16",
    "expires": "2026-12-23",
    "created": "2026-12-16 15:58"
+  },
+  "型3|sokuho|2026-12-17|34": {
+   "型": "型3",
+   "title": "委員会会議録（速報版）の公開 自治制度・地域振興調査特別委員会",
+   "url": "https://www.city.bunkyo.lg.jp/kugikai/p007084.html",
+   "row": 321,
+   "status": "未",
+   "post_on": "2026-12-17",
+   "expires": "2026-12-24",
+   "created": "2026-12-17 10:59"
   }
  },
  "posted": {
@@ -1849,7 +1860,8 @@
     "creator": "福祉部高齢福祉課",
     "url": "https://www.city.bunkyo.lg.jp/b017/p003309.html"
    }
-  ]
+  ],
+  "2026-12-17": []
  },
  "pending_replies": [],
  "alerts": {
@@ -1864,8 +1876,8 @@
   "stock_changed_69:2026-11-21": "2026-11-21 12:06",
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
- "last_post_at": "2026-12-15 20:06",
- "last_run": "2026-12-16 20:06",
+ "last_post_at": "2026-12-16 23:42",
+ "last_run": "2026-12-17 12:06",
  "last_new_item_at": "2026-12-16 15:58",
  "slots_done": {
   "2026-11-12": [],
@@ -2022,7 +2034,10 @@
    12,
    20
   ],
-  "2026-12-16": []
+  "2026-12-16": [
+   20
+  ],
+  "2026-12-17": []
  },
  "claude_key_bad": false,
  "gate_stops": {
