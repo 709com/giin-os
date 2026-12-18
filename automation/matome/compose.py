@@ -214,6 +214,56 @@ def sokuho_notice(new_pdfs):
     return parent, [reply]
 
 
+PROMPT_SOKUHO = """添付のPDFは、文京区議会の委員会会議録（速報版・未定稿）です。会派が運営する区政情報アカウントの投稿に使う概要を作ります。
+
+# 決まり
+- PDFに書かれていることだけを使う。推測や評価は書かない。
+- 書くのは、区（理事者）の報告と、審査した議案・請願の件名や結果、数字だけ。
+- 議員の名前、個々の議員の質問や主張、会派名は書かない（会派のアカウントなので、特定の議員の有利・不利にしない）。
+- 数字はPDFのとおりに書く。「ぜひ」「注目」などのあおる言葉は使わない。
+
+# 出力（JSONだけ）
+{{"kaisai": "開催日（例：11月26日）", "gaiyo": "何が報告・審議されたかを1文で（55字以内、「〜が報告されています。」「〜を審査しています。」の形）", "points": ["主な内容を1点ずつ、数字つきで（各60字以内）", "2〜3点"]}}
+"""
+
+
+def sokuho_summary(committee, pdf_bytes):
+    """速報版PDF 1本から、概要ベースの文面を作る（2026-12-18 先生の指示）。作れなければ None"""
+    import base64, json
+    from .util import claude_ready, claude_client
+    if not claude_ready():
+        return None
+    try:
+        msg = claude_client().messages.create(
+            model=os.environ.get("MATOME_MODEL", "claude-sonnet-5-5"), max_tokens=1000,
+            messages=[{"role": "user", "content": [
+                {"type": "document", "source": {"type": "base64", "media_type": "application/pdf",
+                                                "data": base64.b64encode(pdf_bytes).decode()}},
+                {"type": "text", "text": PROMPT_SOKUHO}]}])
+        out = "".join(b.text for b in msg.content if b.type == "text")
+        d = json.loads(re.search(r"\{.*\}", out, re.S).group(0))
+        kaisai, gaiyo = str(d["kaisai"]).strip(), str(d["gaiyo"]).strip()
+        points = [str(x).strip() for x in d.get("points", []) if str(x).strip()][:3]
+    except Exception:
+        return None
+    if not gaiyo or not points:
+        return None
+    parent = lay_out([f"【会議録】{kaisai}の{committee}の会議録（速報版）が公開されました。", gaiyo],
+                     "会議録へのリンクは、次のポストに。",
+                     ["速報版は未定稿で、正式な会議録が出ると差し替えられます。"], HASHTAG_GIKAI)
+    if x_len(parent) > 280:
+        parent = lay_out([f"【会議録】{kaisai}の{committee}の会議録（速報版）が公開されました。", gaiyo],
+                         "会議録へのリンクは、次のポストに。", ["速報版は未定稿です。"], HASHTAG_GIKAI)
+    while points:
+        reply = "主な内容（速報版より）\n" + "\n".join("・" + x for x in points) + "\n" + S.SOKUHO_URL
+        if x_len(reply) <= 280:
+            break
+        points = points[:-1]
+    if not points or x_len(parent) > 280:
+        return None
+    return parent, [reply]
+
+
 # ---------- 型4：その日の区のお知らせまとめ ----------
 def daily_digest(items, d):
     """items: [{title, creator}]"""
