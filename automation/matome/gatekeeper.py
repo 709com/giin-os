@@ -80,6 +80,26 @@ def source_text_for(urls, limit=12000, most=4):
     return "\n\n".join(parts)
 
 
+def sokuho_docs(parent, url):
+    """会議録速報版の投稿なら、その会議録PDF（最大2本）を点検に添える（2026-12-18 追加）。取れなければ空"""
+    from . import sources as S
+    if url != S.SOKUHO_URL or "速報版" not in parent:
+        return []
+    import base64
+    docs = []
+    try:
+        for c, t, u in S.sokuho_pdfs():
+            m = re.search(r"(\d+)月(\d+)日", t)
+            if c and c in parent and m and f"{int(m.group(1))}月{int(m.group(2))}日" in parent:
+                docs.append({"type": "document", "source": {"type": "base64", "media_type": "application/pdf",
+                             "data": base64.b64encode(fetch(u, timeout=60, binary=True)).decode()}})
+            if len(docs) >= 2:
+                break
+    except Exception:
+        return []
+    return docs
+
+
 def review(parent, replies, url, today):
     """戻り値：(ok, 理由, 詳細dict)。ok が False なら出さない"""
     if os.environ.get("MATOME_GATE", "オン") == "オフ":
@@ -101,7 +121,10 @@ def review(parent, replies, url, today):
     prompt = PROMPT.format(today=today.isoformat(), post=post, source=source)
     try:
         from .util import claude_client
-        msg = claude_client().messages.create(model=MODEL, max_tokens=1500, messages=[{"role": "user", "content": prompt}])
+        content = sokuho_docs(parent, url) + [{"type": "text", "text": prompt}]
+        if len(content) > 1:
+            content[-1]["text"] += "\n\n（添付のPDFは、この投稿が紹介している会議録（速報版）です。投稿の数字・件名は、添付のPDFとも突き合わせてください。PDFにない数字や件名があれば NG にしてください。議員個人の名前や主張が書かれていても NG にしてください）"
+        msg = claude_client().messages.create(model=MODEL, max_tokens=1500, messages=[{"role": "user", "content": content}])
         out = "".join(b.text for b in msg.content if b.type == "text")
     except Exception as e:
         return False, f"点検できない（Claude APIの呼び出しに失敗：{type(e).__name__} {str(e)[:100]}）", {}

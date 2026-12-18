@@ -407,11 +407,21 @@ class Patrol:
                     fn.write_bytes(fetch(u, timeout=60, binary=True)); saved.append(str(fn))
                 except Exception as e:
                     self.say(f"速報版の保存に失敗 {u}: {e}")
-            p, r = C.sokuho_notice(new)
-            self.auto_or_candidate(f"型3|sokuho|{self.today.isoformat()}|{len(known)}", "型3",
-                                   "委員会会議録（速報版）の公開 " + "、".join(sorted({c for c, _, _ in new})), S.SOKUHO_URL, p, r,
-                                   self.today.isoformat(), (self.today + datetime.timedelta(days=7)).isoformat(),
-                                   source="会議録速報版", note="保存: " + ", ".join(saved))
+            rest = []
+            for c, t, u in new:   # 1本ずつ、会議録を読んで概要ベースの文面にする（2026-12-18 先生の指示）。作れなければ従来の告知に回す
+                fn = ARCHIVE / "sokuho" / (self.today.isoformat() + "_" + u.rsplit("/", 1)[-1])
+                got = C.sokuho_summary(c, fn.read_bytes()) if fn.exists() else None
+                if not got:
+                    rest.append((c, t, u)); continue
+                self.auto_or_candidate(f"型3|sokuho|{u.rsplit('/', 1)[-1]}", "型3", f"委員会会議録（速報版）の公開 {c}", S.SOKUHO_URL,
+                                       got[0], got[1], self.today.isoformat(), (self.today + datetime.timedelta(days=7)).isoformat(),
+                                       source="会議録速報版", note=f"概要はClaudeが会議録から作成／保存: {fn}")
+            if rest:
+                p, r = C.sokuho_notice(rest)
+                self.auto_or_candidate(f"型3|sokuho|{self.today.isoformat()}|{len(known)}", "型3",
+                                       "委員会会議録（速報版）の公開 " + "、".join(sorted({c for c, _, _ in rest})), S.SOKUHO_URL, p, r,
+                                       self.today.isoformat(), (self.today + datetime.timedelta(days=7)).isoformat(),
+                                       source="会議録速報版", note="保存: " + ", ".join(saved))
         self.state["sokuho"] = sorted(known | {x[2] for x in pdfs})
         if self.state["sokuho_drive"].get("ok"):
             self.sync_sokuho_drive()
