@@ -124,7 +124,7 @@ def review(parent, replies, url, today):
         content = sokuho_docs(parent, url) + [{"type": "text", "text": prompt}]
         if len(content) > 1:
             content[-1]["text"] += "\n\n（添付のPDFは、この投稿が紹介している会議録（速報版）です。投稿の数字・件名は、添付のPDFとも突き合わせてください。PDFにない数字や件名があれば NG にしてください。議員個人の名前や主張が書かれていても NG にしてください）"
-        msg = claude_client().messages.create(model=MODEL, max_tokens=1500, messages=[{"role": "user", "content": content}])
+        msg = claude_client().messages.create(model=MODEL, max_tokens=8000, messages=[{"role": "user", "content": content}])
         out = "".join(b.text for b in msg.content if b.type == "text")
     except Exception as e:
         return False, f"点検できない（Claude APIの呼び出しに失敗：{type(e).__name__} {str(e)[:100]}）", {}

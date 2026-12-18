@@ -235,7 +235,8 @@ def sokuho_summary(committee, pdf_bytes):
         return None
     try:
         msg = claude_client().messages.create(
-            model=os.environ.get("MATOME_MODEL", "claude-sonnet-5-5"), max_tokens=1000,
+            model=os.environ.get("MATOME_MODEL", "claude-sonnet-5-5"), max_tokens=8000,   # 考える分も上限に含まれるので広めに
+            output_config={"effort": "medium"},
             messages=[{"role": "user", "content": [
                 {"type": "document", "source": {"type": "base64", "media_type": "application/pdf",
                                                 "data": base64.b64encode(pdf_bytes).decode()}},
@@ -326,11 +327,16 @@ def compose_type2(item, text):
     try:
         from .util import claude_client
         msg = claude_client().messages.create(model=os.environ.get("MATOME_MODEL", "claude-sonnet-5-5"),
-                                     max_tokens=1500, messages=[{"role": "user", "content": prompt}])
+                                     max_tokens=8000,   # 考える分も上限に含まれる。1500では文面が途中で切れた（2026-12-18）
+                                     output_config={"effort": "medium"},
+                                     messages=[{"role": "user", "content": prompt}])
     except Exception as e:   # 鍵が無効・通信エラーでも巡回は止めず、件名とリンクだけの形に落とす
         parent, reply = fallback_type2(item)
         return parent, [reply], [f"Claude APIが使えない（{type(e).__name__}）"]
     out = "".join(b.text for b in msg.content if b.type == "text")
+    if msg.stop_reason == "max_tokens" or "===返信===" not in out:   # 途中で切れた文面は使わない
+        parent, reply = fallback_type2(item)
+        return parent, [reply], [f"Claudeの文面が途中で切れた・形が違う（{msg.stop_reason}）"]
     m = re.search(r"===親===\s*(.*?)\s*===返信===\s*(.*)", out, re.S)
     parent = norm_block(m.group(1)) if m else ""
     reply = norm_block(m.group(2)) if m else ""

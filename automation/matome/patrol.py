@@ -983,12 +983,47 @@ def gate_check(rows):
     return 0
 
 
+def recompose(rows):
+    """型2の行の文面を作り直す（投稿しない）。うまく作れた行だけ、文面案・確認・備考を書き換える。rows は "324-328" の形"""
+    p = Patrol("recompose")
+    want = set()
+    for part in str(rows).split(","):
+        part = part.strip()
+        if "-" in part:
+            a, b = part.split("-"); want |= set(range(int(a), int(b) + 1))
+        elif part:
+            want.add(int(part))
+    for r in p.ledger.rows("候補"):
+        if r["_row"] not in want:
+            continue
+        if r.get("型") != "型2" or norm(r.get("確認", "")).startswith("投稿済"):
+            print(f"{r['_row']}行目：対象外（型2でない・投稿済み）"); continue
+        it = {"title": r.get("件名", ""), "subject": r.get("分野", ""), "creator": r.get("担当課", "") or r.get("分野", ""),
+              "url": r.get("URL", ""), "date": r.get("掲載日", "")}
+        try:
+            text = page_text(fetch(it["url"]))
+        except Exception as e:
+            print(f"{r['_row']}行目：ページ取得失敗 {e}"); continue
+        parent, replies, problems = C.compose_type2(it, text)
+        if problems:
+            print(f"{r['_row']}行目：作り直せず（{'、'.join(problems)}）。シートは変えていません"); continue
+        ok, why, _ = G.review(parent, replies, it["url"], p.today)
+        print(f"{r['_row']}行目 {r.get('件名', '')}\n{C.to_cell(parent, replies)}\n　点検：{'OK' if ok else 'NG ' + why}\n")
+        safe = C.is_safe_item(it["title"], it["subject"])
+        p.ledger.update_cell("候補", r["_row"], "文面案", C.to_cell(parent, replies))
+        p.ledger.update_cell("候補", r["_row"], "備考", f"Claude（Sonnet）が本文から抜き出し（{p.today.isoformat()} 作り直し）／" + ("7時の枠（自動）" if safe else "12時の枠") + ("" if ok else f"／点検NG：{why[:80]}"))
+        p.ledger.update_cell("候補", r["_row"], "確認", ("自動待ち" if safe else "未") if ok else "要確認（ゲートキーパー）")
+    return 0
+
+
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "patrol"
     if mode == "check":
         sys.exit(check_keys())
     if mode == "gatecheck":
         sys.exit(gate_check(sys.argv[2] if len(sys.argv) > 2 else ""))
+    if mode == "recompose":
+        sys.exit(recompose(sys.argv[2] if len(sys.argv) > 2 else ""))
     if mode == "post":
         sys.exit(post_row(int(sys.argv[2])))
     if mode == "delete":   # 先生のOKを得た投稿だけを消す（row に親の投稿IDを入れる）。親と自分の返信を消す
