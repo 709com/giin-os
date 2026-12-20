@@ -591,7 +591,8 @@
   "https://www.city.bunkyo.lg.jp/documents/6807/1117giun.pdf",
   "https://www.city.bunkyo.lg.jp/documents/6807/1117zenkyo.pdf",
   "https://www.city.bunkyo.lg.jp/documents/6807/1125kodomo_syuusei.pdf",
-  "https://www.city.bunkyo.lg.jp/documents/6807/1126zichi.pdf"
+  "https://www.city.bunkyo.lg.jp/documents/6807/1126zichi.pdf",
+  "https://www.city.bunkyo.lg.jp/documents/6807/1130saitai.pdf"
  ],
  "candidates": {
   "型3|sokuho|2026-11-12|21": {
@@ -1233,6 +1234,16 @@
    "post_on": "2026-12-18",
    "expires": "2026-12-25",
    "created": "2026-12-18 20:06"
+  },
+  "型3|sokuho|1130saitai.pdf": {
+   "型": "型3",
+   "title": "委員会会議録（速報版）の公開 災害対策調査特別委員会",
+   "url": "https://www.city.bunkyo.lg.jp/kugikai/p007084.html",
+   "row": 330,
+   "status": "未",
+   "post_on": "2026-12-21",
+   "expires": "2026-12-28",
+   "created": "2026-12-21 03:20"
   }
  },
  "posted": {
@@ -1918,7 +1929,8 @@
   ],
   "2026-12-18": [],
   "2026-12-19": [],
-  "2026-12-20": []
+  "2026-12-20": [],
+  "2026-12-21": []
  },
  "pending_replies": [],
  "alerts": {
@@ -1934,7 +1946,7 @@
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
  "last_post_at": "2026-12-20 12:06",
- "last_run": "2026-12-20 23:01",
+ "last_run": "2026-12-21 03:20",
  "last_new_item_at": "2026-12-18 20:06",
  "slots_done": {
   "2026-11-12": [],
@@ -2104,7 +2116,8 @@
   ],
   "2026-12-20": [
    12
-  ]
+  ],
+  "2026-12-21": []
  },
  "claude_key_bad": false,
  "gate_stops": {
