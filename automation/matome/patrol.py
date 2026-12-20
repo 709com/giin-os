@@ -88,6 +88,14 @@ class Patrol:
         import os
         os.environ["MATOME_GATE"] = "オフ" if self.settings.get("ゲートキーパー", "オン") == "オフ" else "オン"
         self.x = XClient(dry_run=self.dry)
+        try:   # 長文投稿できるアカウント（Xプレミアム等）なら、文字数の上限を広げて概要を付ける（2026-12-20 先生の指示）
+            me = self.x._request("GET", "/users/me", params={"user.fields": "subscription_type,verified_type"})
+            sub = me.json().get("data", {}) if me.status_code == 200 else {}
+            if str(sub.get("subscription_type", "None")) not in ("None", "") or str(sub.get("verified_type", "none")) not in ("none", "None", ""):
+                C.MAX_LEN = C.LONG_LEN
+            print(f"Xの長文投稿：{'できる' if C.is_long() else '確認できず（280字までで作ります）'}（{sub.get('subscription_type')}／{sub.get('verified_type')}）")
+        except Exception as e:
+            print(f"Xの長文投稿：確認できず（{type(e).__name__}）")
         if not self.dry and not self.x.can_post:
             self.dry = True
             self.alert("x_keys", "Xの鍵（Secrets）が未設定のため、試運転として動きました")
