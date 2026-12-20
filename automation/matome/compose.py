@@ -32,6 +32,14 @@ def is_safe_item(title, subject=""):
     """件名に「無難な語」があり、「避ける語」が無いものだけ True"""
     t = title + " " + subject
     return any(w in title for w in SAFE_WORDS) and not any(w in t for w in UNSAFE_WORDS)
+MAX_LEN = 280   # 1本の長さの上限（Xの数え方）。長文投稿できるアカウントと確認できたら、巡回の最初に LONG_LEN へ広げる
+LONG_LEN = 4000
+
+
+def is_long():
+    return MAX_LEN > 280
+
+
 BANNED_T2 = BANNED_PHRASES + ("新たに", "始まります", "スタート")   # 区のお知らせはRSSの日付が開始日とは限らないため
 EMOJI_RE = re.compile("[\U0001F000-\U0001FAFF☀-➿⬀-⯿️]")
 URL_RE = re.compile(r"https?://\S+")
@@ -114,7 +122,7 @@ def day_notice(meetings, pages=None):
     if any(has_stream(m["name"]) for m in meetings):
         first.append("一般質問はインターネット中継があります。")
     parent = lay_out(first, "各会議のページへのリンクは、次のポストに。", rest, HASHTAG_GIKAI)
-    if x_len(parent) > 280:   # 長いときは中継と会場の行を省く（各会議のページに載っている）
+    if x_len(parent) > MAX_LEN:   # 長いときは中継と会場の行を省く（各会議のページに載っている）
         parent = lay_out(first[:1], "各会議のページへのリンクは、次のポストに。", rest[:2], HASHTAG_GIKAI)
     lines = [f"{m['name']}：{m['url']}" for m in meetings if m["url"]]
     r1 = "各会議のページ（審議内容・資料）\n" + "\n".join(lines) + "\n傍聴の案内：" + S.BOCHO_URL
@@ -223,7 +231,7 @@ PROMPT_SOKUHO = """添付のPDFは、文京区議会の委員会会議録（速�
 - 数字はPDFのとおりに書く。「ぜひ」「注目」などのあおる言葉は使わない。
 
 # 出力（JSONだけ）
-{{"kaisai": "開催日（例：11月26日）", "gaiyo": "何が報告・審議されたかを1文で（55字以内、「〜が報告されています。」「〜を審査しています。」の形）", "points": ["主な内容を1点ずつ、数字つきで（各60字以内）", "2〜3点"]}}
+{{"kaisai": "開催日（例：11月26日）", "gaiyo": "何が報告・審議されたかを1文で（55字以内、「〜が報告されています。」「〜を審査しています。」の形）", "points": ["主な内容を1点ずつ、数字つきで（各80字以内）", "3〜5点"]}}
 """
 
 
@@ -243,7 +251,7 @@ def sokuho_summary(committee, pdf_bytes):
         out = "".join(b.text for b in msg.content if b.type == "text")
         d = json.loads(re.search(r"\{.*\}", out, re.S).group(0))
         kaisai, gaiyo = str(d["kaisai"]).strip(), str(d["gaiyo"]).strip()
-        points = [str(x).strip() for x in d.get("points", []) if str(x).strip()][:3]
+        points = [str(x).strip() for x in d.get("points", []) if str(x).strip()][:(5 if is_long() else 3)]
     except Exception:
         return None
     if not gaiyo or not points:
@@ -251,15 +259,15 @@ def sokuho_summary(committee, pdf_bytes):
     parent = lay_out([f"【会議録】{kaisai}の{committee}の会議録（速報版）が公開されました。", gaiyo],
                      "会議録へのリンクは、次のポストに。",
                      ["速報版は未定稿で、正式な会議録が出ると差し替えられます。"], HASHTAG_GIKAI)
-    if x_len(parent) > 280:
+    if x_len(parent) > MAX_LEN:
         parent = lay_out([f"【会議録】{kaisai}の{committee}の会議録（速報版）が公開されました。", gaiyo],
                          "会議録へのリンクは、次のポストに。", ["速報版は未定稿です。"], HASHTAG_GIKAI)
     while points:
         reply = "主な内容（速報版より）\n" + "\n".join("・" + x for x in points) + "\n" + S.SOKUHO_URL
-        if x_len(reply) <= 280:
+        if x_len(reply) <= MAX_LEN:
             break
         points = points[:-1]
-    if not points or x_len(parent) > 280:
+    if not points or x_len(parent) > MAX_LEN:
         return None
     return parent, [reply]
 
@@ -297,7 +305,7 @@ URL：{url}
   2行：要点を1行、次の行に「（何）へのリンクは、次のポストに。」（例「申込み方法へのリンクは、次のポストに。」）
   （1行空ける）
   2行：「いつまで・どこで・対象」などの中身。「日時：」「対象：」「申込み：」のような見出し付きの1行も使ってよい
-  事実は出典の本文から抜き出したものだけ。リンクは入れない。「続きはコメントに」「詳細は返信欄に」は書かない。
+{gaiyo_rule}  事実は出典の本文から抜き出したものだけ。リンクは入れない。「続きはコメントに」「詳細は返信欄に」は書かない。
 - 返信も1文ごとに改行し、2行ほどでまとめて1行空ける。
 - 返信：「どうやって・どこで・誰に聞くか」（申込み方法、場所、問い合わせ先、電話番号など）を出典の本文から抜き出して書く。文末は出典のURLを1行で置く。
 - 本文にない数字・名前・日付は書かない。推測や評価の言葉（便利、おすすめ、ぜひ、注目 など）は書かない。
@@ -305,7 +313,7 @@ URL：{url}
 - 絵文字、感嘆符、決まり文句の添え文（「ぜひご覧ください」等）は書かない。ハッシュタグは書かない（こちらで付ける）。
 - 選挙・投票・立候補のことは書かない。議員や候補者、政党・会派の名前や主張は書かない。特定の個人・団体への批判や評価は書かない。
 - 個人の名前・住所・連絡先は書かない（区の窓口や施設の名前・電話番号は書いてよい）。
-- 難しい役所言葉は言い換える。丁寧語。親は改行も含めて全角130字以内、返信はURLを除いて全角120字以内（Xの上限のため）。
+- 難しい役所言葉は言い換える。丁寧語。{len_rule}
 - 日付は「11月5日（水）」のように曜日まで書く。ただし本文に曜日が無い場合は曜日を付けない。
 - 抜き出せる事実が本文に無ければ、親は「【お知らせ】{title}（{creator}）」と「リンクは、次のポストに。」の2行だけを書き、返信はURLだけにする。
 
@@ -324,7 +332,9 @@ def compose_type2(item, text):
         parent, reply = fallback_type2(item)
         return parent, [reply], ["Claudeの鍵（APIキー・ID連携）が無いので件名とリンクだけ"]
     prompt = PROMPT_T2.format(title=item["title"], creator=item.get("creator", ""), subject=item.get("subject", ""),
-                              url=item["url"], text=text[:7000])
+                              url=item["url"], text=text[:7000],
+                              gaiyo_rule=("  （1行空ける）\n  概要：この件が何なのか（内容・背景・対象・日程・費用など）を、出典の本文から3〜6文でまとめる。1文ごとに改行する（2026-12-20 先生の指示：記事には概要を付ける）\n" if is_long() else ""),
+                              len_rule=("親は全角600字以内、返信はURLを除いて全角400字以内。" if is_long() else "親は改行も含めて全角130字以内、返信はURLを除いて全角120字以内（Xの上限のため）。"))
     try:
         from .util import claude_client
         msg = claude_client().messages.create(model=os.environ.get("MATOME_MODEL", "claude-sonnet-5-5"),
@@ -380,9 +390,11 @@ def x_len(text):
     return n + sum(1 if ord(c) < 0x1100 else 2 for c in text[last:])
 
 
-def check_post(parent, replies, source_text=None, hashtag=None, banned=BANNED_PHRASES, max_len=280):
+def check_post(parent, replies, source_text=None, hashtag=None, banned=BANNED_PHRASES, max_len="auto"):
     """守れていない点を文字列のリストで返す（空なら合格）"""
     p = []
+    if max_len == "auto":
+        max_len = MAX_LEN
     if URL_RE.search(parent):
         p.append("親にリンクがある")
     if max_len and (x_len(parent) > max_len or any(x_len(r) > max_len for r in replies)):
