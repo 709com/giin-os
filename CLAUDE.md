@@ -18,7 +18,7 @@
 
 ## 鍵（GitHub Secrets）
 
-`LINE_CHANNEL_TOKEN`, `LINE_USER_ID`（既存）。Claudeの呼び出しは、2026年12月からキーを使わないID連携（Consoleのルール giin-os-main。番号はワークフローに書いてあり、合鍵ではない）。Secret の `ANTHROPIC_API_KEY` は期限切れのキー giin-os-02 が入ったままで、ID連携が使えないときの予備の枠として残してある（消さない）。料金は Console の従量課金のままで、月の支出上限の対象。文京区まとめ用に `GSHEETS_SA_JSON`, `X_CLIENT_ID`, `X_CLIENT_SECRET`, `X_REFRESH_TOKEN`, `GH_SECRETS_PAT`（任意で `GDRIVE_FOLDER_ID`、OAuth 1.0a を使うなら `X_API_KEY` ほか）。
+`LINE_CHANNEL_TOKEN`, `LINE_USER_ID`（既存）。Claudeの呼び出しは、2026年12月からキーを使わないID連携（Consoleのルール giin-os-main。番号はワークフローに書いてあり、合鍵ではない）。Secret の `ANTHROPIC_API_KEY` には期限切れのキー（giin-os-02 とみられる。中身は未確認）が入ったままで、ID連携が使えないときの予備の枠として残してある（消さない）。料金は Console の従量課金のままで、月の支出上限の対象。文京区まとめ用に `GSHEETS_SA_JSON`, `X_CLIENT_ID`, `X_CLIENT_SECRET`, `X_REFRESH_TOKEN`, `GH_SECRETS_PAT`（任意で `GDRIVE_FOLDER_ID`、OAuth 1.0a を使うなら `X_API_KEY` ほか）。
 鍵はチャット・スプレッドシート・コード・コミットに書かない。
 
 ## リポジトリの分け方（2026年12月5日 先生が決定）
