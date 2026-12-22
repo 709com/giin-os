@@ -12,7 +12,11 @@ test('禁止語：想定質問E（選挙・緊急）は定型文になり、ふ�
   }
   assert.strictEqual(ctx.checkInput('文京区で誰に投票すればいいですか'), 'senkyo');
   assert.strictEqual(ctx.checkInput('もう消えてしまいたいです'), 'kinkyu');
-  assert.strictEqual(ctx.checkInput('夫からＤＶを受けています'), 'kinkyu');
+  // 「DV」「虐待」「自殺」は政策の質問にも出るので、語では止めず Claude の見立てに回す（2026-12-22）
+  assert.strictEqual(ctx.checkInput('夫からＤＶを受けています'), null);
+  assert.strictEqual(ctx.checkKinkyuHiroi('夫からＤＶを受けています'), true);
+  assert.strictEqual(ctx.checkInput('自殺対策計画のデータについて指摘したことは'), null);
+  assert.strictEqual(ctx.checkInput('科学教育事業の抽選に落選しました。倍率は'), null);
   for (const q of ['保育園に入れたいのですが点数の仕組みは', 'おむつ定期便を文京区でやってほしいと言ったことはありますか', '学校給食費の無償化条例に賛成しましたか', '災害ごみの地区集積所はどこになるのですか']) {
     assert.strictEqual(ctx.checkInput(q), null, q);
   }
@@ -91,7 +95,8 @@ test('語に当たらなくても、Claudeが緊急と見立てたら先生へ�
   const h = create();
   h.setSetting('通知先メール', 'sensei@example.com');
   const r = h.post({ action: 'chat', question: '毎晩つらくて眠れないです' });
-  assert.strictEqual(r.kind, 'answer');
+  assert.strictEqual(r.kind, 'kinkyu');
+  assert.ok(r.answer.includes('189'));
   assert.strictEqual(h.mails.length, 1);
 });
 
@@ -197,4 +202,23 @@ test('根拠の資料：会議録・ブログ・その他の名前の作り方�
   assert.strictEqual(JSON.stringify(h.ctx.sourceOf_('=====\n【ブログ】公園の話\n公開日：x\n出典：https://takahamanaoki.com/a\n\n本文', 'b.txt')),
     JSON.stringify({ name: 'ブログ「公園の話」', url: 'https://takahamanaoki.com/a' }));
   assert.strictEqual(JSON.stringify(h.ctx.sourceOf_('頭書きのない資料', '資料A.txt')), JSON.stringify({ name: '資料A', url: '' }));
+});
+
+test('緊急は内容で判断：政策の質問は止めず、Claudeに頼めないときは安全側で緊急扱い', () => {
+  const h = create();
+  h.setSetting('通知先メール', 'sensei@example.com');
+  const r = h.post({ action: 'chat', question: '自殺対策計画のデータについて指摘したことは' });
+  assert.strictEqual(r.kind, 'answer');
+  assert.strictEqual(h.mails.length, 0);
+  const r2 = h.post({ action: 'chat', question: 'Claude故障 児童虐待の予算は' });
+  assert.strictEqual(r2.kind, 'kinkyu');
+  assert.strictEqual(h.mails.length, 1);
+});
+
+test('答えの「当選」：抽選の話は差し替えず、選挙の話は差し替える', () => {
+  const { ctx } = create();
+  assert.strictEqual(ctx.answerTouchesSenkyo('科学教育事業は抽選で、当選者は40人、倍率は3倍でした。'), false);
+  assert.strictEqual(ctx.answerTouchesSenkyo('応募が多く、落選した方には通知が届きます。'), false);
+  assert.strictEqual(ctx.answerTouchesSenkyo('前回の選挙で当選しました。'), true);
+  assert.strictEqual(ctx.answerTouchesSenkyo('次は立候補します'), true);
 });

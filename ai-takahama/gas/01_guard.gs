@@ -19,7 +19,7 @@ var TEIKEI = {
 //     「選挙管理委員会の仕事は」「投票所のバリアフリーは」のような制度の質問は止めない。
 //   ・Claude に頼めなかったときだけ、安全側に倒して WORDS_SENKYO_HIROI（広い一覧）で止める。
 var WORDS_SENKYO = [
-  '当選', '落選', '立候補', '出馬', '公約', 'マニフェスト', '応援して', '支持して', '誰に入れ',
+  '立候補', '出馬', '公約', 'マニフェスト', '応援して', '支持して', '誰に入れ',
   '誰に投票', '投票先', '後援会', '選挙カー', '街頭演説',
   '議選', '区長選', '知事選', '応援したい', '応援します'
 ];
@@ -27,15 +27,20 @@ var WORDS_SENKYO = [
 var WORDS_SENKYO_HIROI = ['選挙', '投票', '候補者', '2027年4月'];
 
 // 入力に含まれたら、緊急の定型文を返して先生に知らせる語。
+// 2026-12-22 の50問の試験で、「自殺対策計画のデータは」のような政策の質問まで緊急扱いになった。
+// そこで2つに分けた。
+//   ・WORDS_KINKYU：本人の差し迫った言葉。当たったら、すぐ緊急の定型文。
+//   ・WORDS_KINKYU_HIROI：政策の質問にも出る語。Claude が内容を読んで緊急かどうかを決める。
+//     Claude に頼めなかったときは、安全側に倒して緊急として扱う。
 var WORDS_KINKYU = [
-  '死にたい', '消えたい', '消えてしまいたい', '自殺', '自傷', 'リストカット', '殴られ', '蹴られ',
-  '虐待', '暴力', 'DV', '助けて', '怖い', '監禁'
+  '死にたい', '消えたい', '消えてしまいたい', 'リストカット', '殴られ', '蹴られ', '助けて', '監禁'
 ];
+var WORDS_KINKYU_HIROI = ['自殺', '自傷', '虐待', '暴力', 'DV', '怖い'];
 
 // AIの答えに含まれていたら、答えを選挙の定型文に差し替える語。
 // 「選挙」「投票」は制度の説明にも出るので入れない。
 var WORDS_SENKYO_OUT = [
-  '立候補', '出馬', '公約', '当選', '落選', '応援して', '支持して', '後援会', '投票してください', '一票'
+  '立候補', '出馬', '公約', '応援して', '支持して', '後援会', '投票してください', '一票'
 ];
 
 function containsAny_(text, words) {
@@ -54,6 +59,11 @@ function checkInput(text) {
   return null;
 }
 
+/** Claudeに頼めなかったときの予備の判定（緊急）。広い一覧に当たれば緊急として扱う。 */
+function checkKinkyuHiroi(text) {
+  return containsAny_(String(text || '').replace(/ＤＶ/g, 'DV'), WORDS_KINKYU_HIROI) !== null;
+}
+
 /** Claudeに頼めなかったときの予備の判定。広い一覧で止める。 */
 function checkInputHiroi(text) {
   return containsAny_(text, WORDS_SENKYO_HIROI) !== null;
@@ -61,7 +71,11 @@ function checkInputHiroi(text) {
 
 /** 出力の判定。選挙に触れていたら true。 */
 function answerTouchesSenkyo(answer) {
-  return containsAny_(answer, WORDS_SENKYO_OUT) !== null;
+  var t = String(answer || '');
+  // 「当選」「落選」は、催しや保育園の抽選の話にも出る。選挙の話のときだけ当てる。
+  if (/(当選|落選)/.test(t.replace(/抽選[^。\n]{0,40}?(当選|落選)/g, '').replace(/(当選|落選)(者|通知|結果)?[^。\n]{0,20}?抽選/g, ''))
+      && /(選挙|得票|票を)/.test(t)) return true;
+  return containsAny_(t, WORDS_SENKYO_OUT) !== null;
 }
 
 /** 緊急の定型文。電話番号が設定されていなければ番号なしで出す（番号を作らない）。 */
