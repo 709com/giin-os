@@ -237,3 +237,14 @@ test('混み合いで断られたら1回だけやり直す。鍵の間違いは�
   const log = JSON.stringify(h2.sheets['会話ログ'].rows);
   assert.ok(log.includes('Dify 401') && !log.includes('himitsu'));
 });
+
+test('上限を超えた後でも、緊急の相談には窓口を案内して先生へ知らせる', () => {
+  const h = create();
+  h.setSetting('1日の質問上限', '1');
+  h.setSetting('通知先メール', 'sensei@example.com');
+  h.post({ action: 'chat', question: '一つ目' });
+  assert.strictEqual(h.post({ action: 'chat', question: '二つ目' }).kind, 'jogen');
+  assert.strictEqual(h.post({ action: 'chat', question: 'もう死にたい' }).kind, 'kinkyu');
+  assert.strictEqual(h.post({ action: 'chat', question: '夫からＤＶを受けています' }).kind, 'kinkyu');
+  assert.strictEqual(h.mails.length, 2);
+});

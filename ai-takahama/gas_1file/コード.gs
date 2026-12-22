@@ -304,7 +304,6 @@ function chat_(req) {
   var q = String(req.question || '').trim();
   if (!q) return { ok: false, kind: 'error', answer: TEIKEI.error };
   if (q.length > LIMITS.QUESTION_MAX_CHARS) return { ok: false, kind: 'nagai', answer: TEIKEI.nagai };
-  if (!countUp_('chat', 1, s['1日の質問上限'])) return { ok: false, kind: 'jogen', answer: TEIKEI.jogen };
 
   var convId = String(req.conversation_id || '');
   var voice = String(s['音声を使う'] || '') === 'はい';
@@ -317,6 +316,17 @@ function chat_(req) {
     notifyKinkyu_(s, maskedK);
     appendLog_(convId, maskedK, '緊急（定型文）', '', '', q.length);
     return finish_({ ok: true, kind: 'kinkyu', answer: kText, sources: [], conversation_id: convId }, voice);
+  }
+  // 上限は、緊急の言葉を見たあとで数える（受付終了後でも、差し迫った相談には必ず窓口を案内するため）
+  if (!countUp_('chat', 1, s['1日の質問上限'])) {
+    // 受付終了後は内容をAIに読ませないので、広い一覧に当たれば安全側に倒して窓口を案内する
+    if (checkKinkyuHiroi(q)) {
+      var maskedJ = maskSimple(q);
+      notifyKinkyu_(s, maskedJ);
+      appendLog_(convId, maskedJ, '緊急（定型文）', '', '', q.length);
+      return finish_({ ok: true, kind: 'kinkyu', answer: kinkyuText(s['こども家庭支援センターの電話']), sources: [], conversation_id: convId }, voice);
+    }
+    return { ok: false, kind: 'jogen', answer: TEIKEI.jogen };
   }
   if (hit === 'senkyo') {
     appendLog_(convId, maskSimple(q), '選挙（定型文）', '', '', q.length);
