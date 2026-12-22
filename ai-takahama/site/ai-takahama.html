@@ -47,9 +47,6 @@
 #ai-takahama .at-face img,#ai-takahama .at-face video{position:absolute;inset:0;width:100%;height:100%;
   object-fit:cover;display:none}
 #ai-takahama[data-mode="photo"] #at-photo{display:block}
-#ai-takahama[data-mode="video"][data-state="idle"] #at-v-idle,
-#ai-takahama[data-mode="video"][data-state="thinking"] #at-v-think,
-#ai-takahama[data-mode="video"][data-state="talking"] #at-v-talk{display:block}
 #ai-takahama .at-wave{position:absolute;left:0;right:0;bottom:14px;display:none;justify-content:center;gap:5px}
 #ai-takahama[data-mode="photo"][data-state="talking"] .at-wave{display:flex}
 #ai-takahama .at-wave i{width:6px;height:10px;border-radius:3px;background:#fff;
@@ -91,14 +88,15 @@
     GAS_URL: 'https://script.google.com/macros/s/ここに中継係のアドレス/exec',
     MODE: 'none', // いまは文字だけ（12/20の保険）。'photo'＝写真＋声 ／ 'video'＝実写クリップ3本 ／ 'none'＝顔なし（文字だけ）
     PHOTO: '',     // 写真のアドレス（MODE が photo のとき）
-    VIDEO: { idle: '', think: '', talk: '' } // 動画3本のアドレス（MODE が video のとき）
+    VIDEO: { idle: '', think: '', talk: '', poster: '' } // 動画3本と静止画1枚のアドレス（MODE が video のとき）
   };
   // ============================
   if (window.AI_TAKAHAMA_CONFIG) { for (var k in window.AI_TAKAHAMA_CONFIG) CONFIG[k] = window.AI_TAKAHAMA_CONFIG[k]; }
 
   var NOTICE = {
     base: 'この対話はAIが答えています。話しているのは、たかはまなおき本人ではなく、本人の議会での発言と区の答弁を元に答えるAIです。',
-    voice: { photo: '声はAIで合成した本人の声です。', video: '声はAIで合成した本人の声、映像は事前に撮影した本人の実写です。', none: '声はAIで合成した本人の声です。' },
+    voice: { photo: '声はAIで合成した本人の声です。', video: '声はAIで合成した本人の声です。', none: '声はAIで合成した本人の声です。' },
+    video: '映像は事前に撮影した本人の実写で、この答えを話しているところではありません。',
     rest: '公式の記録は文京区議会の会議録です。ここでの回答は参考情報で、誤りを含むことがあります。正確な内容は出典の会議録でご確認ください。元にしているのは2019年5月から2026年4月ごろまでの会議録で、それより新しい発言は入っていません。\n入力内容は、回答をつくるために外部のAIサービス（Dify、Anthropic）へ送られ、区民の関心事を集計するために分類・要約されます。お名前・住所・電話番号などの個人情報は書かないでください。\n選挙や投票に関するお話はしていません。'
   };
   var SUGGEST = ['保育園の待機児童について議会で何を聞きましたか', '文京区の公園整備の課題は', '災害時の備えで区に求めたことは'];
@@ -112,23 +110,41 @@
   var state = { voiceAvailable: false, voiceOn: false, conversation: '', busy: false,
     user: 'web-' + Math.random().toString(36).slice(2, 12) };
 
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; // 「動きを減らす」設定の人には静止画だけ
+  var talkTimer = null;
   root.setAttribute('data-mode', CONFIG.MODE);
   if (CONFIG.MODE === 'photo' && CONFIG.PHOTO) $('at-photo').src = CONFIG.PHOTO;
   if (CONFIG.MODE === 'video') {
-    $('at-v-idle').src = CONFIG.VIDEO.idle; $('at-v-think').src = CONFIG.VIDEO.think; $('at-v-talk').src = CONFIG.VIDEO.talk;
+    // 顔は入力欄のすぐ上に置く（上に置くと、スマホでは質問中に画面の外へ出てしまう）
+    root.insertBefore(root.querySelector('.at-stage'), $('at-suggest'));
+    // 基本の動画が開けないときは、顔を出さずに文字だけで続ける
+    $('at-v-idle').addEventListener('error', function () { CONFIG.MODE = 'none'; root.setAttribute('data-mode', 'none'); root.querySelector('.at-face').style.display = 'none'; setNotice(); });
+    ['think', 'talk'].forEach(function (n) {
+      $('at-v-' + n).addEventListener('error', function () { CONFIG.VIDEO[n] = ''; setState(root.getAttribute('data-state')); });
+    });
+    ['idle', 'think', 'talk'].forEach(function (n) {
+      var v = $('at-v-' + n);
+      if (CONFIG.VIDEO.poster) v.poster = CONFIG.VIDEO.poster;
+      if (calm && n !== 'idle') { CONFIG.VIDEO[n] = ''; return; }
+      if (calm) v.preload = 'metadata';
+      v.muted = true; v.src = CONFIG.VIDEO[n];
+    });
   }
   if (CONFIG.MODE === 'none' || (CONFIG.MODE === 'photo' && !CONFIG.PHOTO)) root.querySelector('.at-face').style.display = 'none';
 
   function setNotice() {
-    $('at-notice').textContent = NOTICE.base + (state.voiceAvailable ? NOTICE.voice[CONFIG.MODE] || '' : '') + '\n' + NOTICE.rest;
+    $('at-notice').textContent = NOTICE.base + (state.voiceAvailable ? NOTICE.voice[CONFIG.MODE] || '' : '') + (CONFIG.MODE === 'video' ? NOTICE.video : '') + '\n' + NOTICE.rest;
   }
   function setState(s) {
     root.setAttribute('data-state', s);
-    status.textContent = s === 'thinking' ? '資料を探しています…' : s === 'talking' ? '読み上げています' : '';
+    status.textContent = s === 'thinking' ? '資料を探しています…' : s === 'talking' && state.voiceOn ? '読み上げています' : '';
     if (CONFIG.MODE === 'video') {
+      var want = s === 'thinking' ? 'think' : s === 'talking' ? 'talk' : 'idle';
+      if (!CONFIG.VIDEO[want]) want = 'idle'; // その動画が無い・開けないときは基本の動画で代える
       ['idle', 'think', 'talk'].forEach(function (n) {
-        var v = $('at-v-' + n), on = (n === 'idle' && s === 'idle') || (n === 'think' && s === 'thinking') || (n === 'talk' && s === 'talking');
-        if (on) { v.play().catch(function () {}); } else { v.pause(); }
+        var v = $('at-v-' + n);
+        v.style.display = n === want ? 'block' : 'none';
+        if (n === want && !calm) { v.play().catch(function () {}); } else { v.pause(); }
       });
     }
   }
@@ -172,6 +188,14 @@
   audio.addEventListener('ended', function () { setState('idle'); });
   audio.addEventListener('pause', function () { if (root.getAttribute('data-state') === 'talking') setState('idle'); });
 
+  /** 声を使わないとき：答えの長さに合わせて、話している動画を4〜12秒だけ流す。 */
+  function silentTalk(text) {
+    setState('talking');
+    clearTimeout(talkTimer);
+    talkTimer = setTimeout(function () { if (root.getAttribute('data-state') === 'talking') setState('idle'); },
+      Math.min(12000, Math.max(4000, String(text).length * 25)));
+  }
+
   function ask(q) {
     q = (q || '').trim();
     if (!q || state.busy) return;
@@ -181,6 +205,7 @@
       audio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
       audio.play().catch(function () {});
     }
+    clearTimeout(talkTimer);
     addMsg('at-q', q);
     setState('thinking');
     post({ action: 'chat', question: q, conversation_id: state.conversation, user: state.user }).then(function (r) {
@@ -189,6 +214,8 @@
       addMsg('at-a', (r && r.answer) || 'すみません、うまく答えられませんでした。少し時間をおいて、もう一度お試しください。', r && r.sources);
       setState('idle');
       if (r && r.ok && r.voice && state.voiceOn && r.message_id) return speak(r.message_id);
+      // 緊急の相談や選挙の定型文では、にこやかに話す姿を出さない（基本の動画のまま）
+      if (CONFIG.MODE === 'video' && r && r.ok && r.kind === 'answer') silentTalk(r.answer);
     }).catch(function () {
       addMsg('at-a', 'すみません、通信がうまくいきませんでした。少し時間をおいて、もう一度お試しください。');
       setState('idle');
