@@ -400,9 +400,9 @@
   },
   "https://www.city.bunkyo.lg.jp/b014/p007624.html": {
    "first": "2026-12-16",
-   "last": "2026-12-16",
+   "last": "2026-12-22",
    "title": "Bunkyo Nightlife in Tokyo（文京ナイトライフ観光情報サイト）",
-   "count": 1
+   "count": 2
   },
   "https://www.city.bunkyo.lg.jp/b017/p007622.html": {
    "first": "2026-12-16",
@@ -1995,7 +1995,13 @@
   "2026-12-19": [],
   "2026-12-20": [],
   "2026-12-21": [],
-  "2026-12-22": []
+  "2026-12-22": [
+   {
+    "title": "Bunkyo Nightlife in Tokyo（文京ナイトライフ観光情報サイト）",
+    "creator": "アカデミー推進部アカデミー推進課",
+    "url": "https://www.city.bunkyo.lg.jp/b014/p007624.html"
+   }
+  ]
  },
  "pending_replies": [],
  "alerts": {
@@ -2011,8 +2017,8 @@
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
  "last_post_at": "2026-12-21 20:06",
- "last_run": "2026-12-22 07:06",
- "last_new_item_at": "2026-12-21 17:19",
+ "last_run": "2026-12-22 11:57",
+ "last_new_item_at": "2026-12-22 11:57",
  "slots_done": {
   "2026-11-12": [],
   "2026-11-13": [],
