@@ -322,7 +322,7 @@ async function saveDebug(page) {
   log('画面の作りを debug/ に保存しました（GitHubには上がりません）');
 }
 
-// ---------- 新着のダウンロード ----------
+// ---------- 新着・差し替えのダウンロード ----------
 function saveRoot() {
   if (process.env.SIDEBOOKS_SAVE_DIR) return process.env.SIDEBOOKS_SAVE_DIR;
   if (process.platform === 'win32') {
@@ -337,6 +337,17 @@ function saveRoot() {
 }
 
 const safeName = (s) => s.replace(/[\\/:*?"<>|]/g, '_').slice(0, 150);
+
+// 同じ名前のファイルがもうあるときは上書きせず、名前に更新日時を付けて並べて残す（差し替え前の版を消さないため）
+function freePath(to, updated) {
+  if (!fs.existsSync(to)) return to;
+  const { dir, name, ext } = path.parse(to);
+  const m = String(updated || '').match(/^(\d+)\/(\d+)\/(\d+) (\d+):(\d+)/);
+  const base = m ? `${name}（${m[1]}-${m[2]}-${m[3]} ${m[4]}${m[5]}更新）` : name;
+  let p = path.join(dir, base + ext);
+  for (let i = 2; fs.existsSync(p); i++) p = path.join(dir, `${base}(${i})${ext}`);
+  return p;
+}
 
 async function downloadOne(page, item, dir) {
   await openFolder(page, item.folseq);
@@ -364,7 +375,7 @@ async function downloadOne(page, item, dir) {
     try {
       const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), visible[0].click()]);
       const fname = safeName(dl.suggestedFilename() || item.name);
-      const to = path.join(dir, safeName(item.folder.split(' / ').slice(-2).join('_') || 'ホーム'), fname);
+      const to = freePath(path.join(dir, safeName(item.folder.split(' / ').slice(-2).join('_') || 'ホーム'), fname), item.updated);
       fs.mkdirSync(path.dirname(to), { recursive: true });
       await dl.saveAs(to);
       return { ok: true, to };
@@ -639,7 +650,15 @@ async function main() {
       const nw = await readNewPage(page, known);
       newSeqs = new Set(nw.items.map((x) => x.seq).filter(Boolean));
       for (const x of nw.items) {
-        if (x.seq && known.has(x.seq)) continue; // すでに記録にある資料は、記録の場所のままにする
+        if (x.seq && known.has(x.seq)) {
+          // すでに記録にある資料は、記録の場所のままにする。
+          // 今日たどっていないフォルダの資料で更新日が変わっていれば、差し替えとして拾う（2026-12-23 先生の指示）
+          const old = !crawled.has(x.seq) && prev ? Object.values(prev.files).find((v) => v.seq === x.seq) : null;
+          if (old && x.updated && old.updated && x.updated !== old.updated) {
+            files[old.folder ? `${old.folder} / ${x.name}` : x.name] = { ...old, name: x.name, updated: x.updated, pages: x.pages };
+          }
+          continue;
+        }
         const folder = x.folder || '（場所不明）';
         files[`${folder} / ${x.name}`] = { folder, folseq: 'new', name: x.name, seq: x.seq, updated: x.updated, pages: x.pages, via: 'new' };
       }
@@ -687,7 +706,9 @@ async function main() {
     const merged = { ...snap, folder_count: mergedFolders.length, file_count: Object.keys(mergedFiles).length, folders: mergedFolders, files: mergedFiles, pending_downloads: pending };
     fs.writeFileSync(SNAPSHOT, JSON.stringify(merged, null, 1));
 
-    const retryKeys = NO_DOWNLOAD ? [] : Object.keys(pending).filter((k) => !added.includes(k));
+    // 差し替えられた資料（changed）も、新しい版を保存する（2026-12-23 先生の指示）
+    const toSave = [...added, ...changed];
+    const retryKeys = NO_DOWNLOAD ? [] : Object.keys(pending).filter((k) => !toSave.includes(k));
     if (!added.length && !changed.length && !retryKeys.length) {
       console.log('新着なし');
       warnings.forEach((w) => log('注意：' + w));
@@ -714,18 +735,20 @@ async function main() {
 
     let dlNote = '';
     let dlSummary = null;
-    if (!NO_DOWNLOAD && (added.length || retryKeys.length)) {
+    if (!NO_DOWNLOAD && (toSave.length || retryKeys.length)) {
       const day = started.toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
       const dir = path.join(saveRoot(), day);
       let ok = 0; let retried = 0; const ng = []; const gaveUp = [];
-      for (const k of [...added, ...retryKeys]) {
+      for (const k of changed) delete pending[k]; // 新しい版なので、失敗の回数は数え直す
+      for (const k of [...toSave, ...retryKeys]) {
         const item = mergedFiles[k];
-        const r = await downloadOne(page, item, dir);
+        let r;
+        try { r = await downloadOne(page, item, dir); } catch (e) { r = { ok: false, why: '画面を開けませんでした' }; }
         if (retryKeys.includes(k) && r.ok) retried++;
         if (r.ok) { ok++; delete pending[k]; } else {
           pending[k] = (pending[k] || 0) + 1;
           if (pending[k] >= 5) { delete pending[k]; gaveUp.push(`${item.name}：${r.why}`); }
-          else if (added.includes(k)) ng.push(`${item.name}：${r.why}`);
+          else if (toSave.includes(k)) ng.push(`${item.name}：${r.why}`);
         }
         await sleep(WAIT_MS);
       }
