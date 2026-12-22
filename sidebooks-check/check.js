@@ -430,19 +430,21 @@ function formatLineMessage({ added, changed, missed, files, dl, started }) {
 }
 
 // 幹事長会・議会運営委員会の新着は、ふだんのまとめとは別の1通で目立たせる
-function formatAlertMessage(keys, files, dl) {
+function formatAlertMessage(keys, files, dl, replaced = new Set()) {
   const groups = {};
+  const hasNew = new Set(); // 差し替えだけの会議は、見出しを変える
   for (const k of keys) {
     const f = files[k];
     const segs = (f.folder || '').split(' / ').filter(Boolean);
     const i = segs.findIndex((x) => WATCH_RE.test(x));
     const meeting = i >= 0 ? (segs[i].match(WATCH_RE) || [''])[0] : '会議';
     const where = segs.slice(i + 1).join('／') || segs.slice(-1).join('');
-    ((groups[meeting] ||= {})[where] ||= []).push(f.name);
+    ((groups[meeting] ||= {})[where] ||= []).push(f.name + (replaced.has(k) ? '（差し替え）' : ''));
+    if (!replaced.has(k)) hasNew.add(meeting);
   }
   const out = [];
   for (const meeting of Object.keys(groups).sort((a, b) => (a === '幹事長会' ? -1 : b === '幹事長会' ? 1 : 0))) {
-    out.push(`🚨🚨【${meeting}】資料が上がりました🚨🚨`);
+    out.push(`🚨🚨【${meeting}】資料が${hasNew.has(meeting) ? '上がりました' : '差し替えられました'}🚨🚨`);
     for (const [where, names] of Object.entries(groups[meeting])) {
       if (where) out.push(`▶${where}`);
       names.forEach((n) => out.push(`・${n}`));
@@ -517,7 +519,10 @@ function watchTargets(prev) {
 }
 
 async function watchRun(page, prev, started) {
-  const known = new Set(Object.values(prev.files).map((v) => v.seq).filter(Boolean));
+  const bySeq = new Map(Object.entries(prev.files).filter(([, v]) => v.seq).map(([k, v]) => [v.seq, k]));
+  const known = new Set(bySeq.keys());
+  const replaced = new Set(); // 差し替え（更新日が変わった資料）。日中も知らせて保存する（2026-12-23 先生の指示）
+  const isNewer = (old, f) => !!(old && old.updated && f.updated && old.updated !== f.updated);
   const knownFolders = new Set((prev.folders || []).map((f) => f.path));
   const found = {};
   const newFolders = [];
@@ -530,9 +535,17 @@ async function watchRun(page, prev, started) {
     seen.add(q.seq);
     const r = await openFolder(page, q.seq);
     for (const f of r.files) {
-      if (f.seq && known.has(f.seq)) continue;
       const k = `${q.path} / ${f.name}`;
-      if (!prev.files[k]) found[k] = { folder: q.path, folseq: q.seq, name: f.name, seq: f.seq, updated: f.updated, pages: f.pages, via: 'watch' };
+      const sameName = prev.files[k];
+      if (f.seq && known.has(f.seq)) {
+        if (!isNewer(prev.files[bySeq.get(f.seq)], f)) continue;
+        replaced.add(k);
+      } else if (sameName) {
+        // 番号が変わって同じ名前で入れ直されたもの。前の資料も並んで残っているときは差し替えとしない
+        if (!isNewer(sameName, f) || r.files.some((x) => x.seq && x.seq === sameName.seq)) continue;
+        replaced.add(k);
+      }
+      found[k] = { folder: q.path, folseq: q.seq, name: f.name, seq: f.seq, updated: f.updated, pages: f.pages, via: 'watch' };
     }
     for (const f of r.folders) {
       const p = `${q.path} / ${f.name}`;
@@ -544,8 +557,16 @@ async function watchRun(page, prev, started) {
   try {
     const nw = await readNewPage(page, known);
     for (const x of nw.items) {
-      if (!x.seq || known.has(x.seq) || !isWatchedPath(x.folder)) continue;
-      if (Object.values(found).some((v) => v.seq === x.seq)) continue;
+      if (!x.seq || Object.values(found).some((v) => v.seq === x.seq)) continue;
+      if (known.has(x.seq)) {
+        const old = prev.files[bySeq.get(x.seq)];
+        if (!isWatchedPath(old.folder) || !isNewer(old, x)) continue;
+        const k = `${old.folder} / ${x.name}`;
+        found[k] = { ...old, name: x.name, updated: x.updated, pages: x.pages };
+        replaced.add(k);
+        continue;
+      }
+      if (!isWatchedPath(x.folder)) continue;
       found[`${x.folder} / ${x.name}`] = { folder: x.folder, folseq: 'new', name: x.name, seq: x.seq, updated: x.updated, pages: x.pages, via: 'new' };
     }
   } catch (e) { log('注意：新着ファイル画面を読めませんでした'); }
@@ -553,10 +574,12 @@ async function watchRun(page, prev, started) {
   const keys = Object.keys(found).sort();
   // 前に保存できなかった幹事長会・議運の資料は、日中の確認でも取り直す（2026-12-14 先生のOK）
   const pending = { ...(prev.pending_downloads || {}) };
+  const oldKeys = [...replaced].map((k) => bySeq.get(found[k].seq)).filter((o) => o && !found[o]); // 名前も変わった資料の古い記録
+  for (const k of [...replaced, ...oldKeys]) delete pending[k]; // 新しい版なので、失敗の回数は数え直す
   const retryKeys = NO_DOWNLOAD ? [] : Object.keys(pending).filter((k) => !found[k] && prev.files[k] && isWatchedPath(prev.files[k].folder));
   if (!keys.length) console.log('幹事長会・議会運営委員会の新着なし');
   if (!keys.length && !retryKeys.length) return;
-  keys.forEach((k) => console.log('【目立たせる新着】' + k));
+  keys.forEach((k) => console.log('【目立たせる新着】' + k + (replaced.has(k) ? '（更新）' : '')));
 
   let dl = null;
   if (!NO_DOWNLOAD) {
@@ -582,9 +605,11 @@ async function watchRun(page, prev, started) {
       + (gaveUp.length ? `\n5回試しても保存できなかったもの（SideBooksで直接見てください）：\n${gaveUp.join('\n')}` : ''));
   }
   // 見つけたものだけ記録に足す（ほかの新着は、翌朝のふだんの確認で知らせる）
-  const merged = { ...prev, files: { ...prev.files, ...found }, folders: [...(prev.folders || []), ...newFolders], pending_downloads: pending, watch_at: started.toISOString() };
+  const files = { ...prev.files, ...found };
+  for (const o of oldKeys) delete files[o];
+  const merged = { ...prev, files, folders: [...(prev.folders || []), ...newFolders], pending_downloads: pending, watch_at: started.toISOString() };
   fs.writeFileSync(SNAPSHOT, JSON.stringify(merged, null, 1));
-  if (!NO_LINE && keys.length) await sendLine(formatAlertMessage(keys, found, dl));
+  if (!NO_LINE && keys.length) await sendLine(formatAlertMessage(keys, found, dl, replaced));
   else if (!NO_LINE && dl && dl.gaveUp.length) await sendLine(formatGaveUpMessage(dl.gaveUp, started));
 }
 
