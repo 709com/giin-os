@@ -222,3 +222,18 @@ test('答えの「当選」：抽選の話は差し替えず、選挙の話は�
   assert.strictEqual(ctx.answerTouchesSenkyo('前回の選挙で当選しました。'), true);
   assert.strictEqual(ctx.answerTouchesSenkyo('次は立候補します'), true);
 });
+
+test('混み合いで断られたら1回だけやり直す。鍵の間違いはやり直さない。答えられない理由は番号だけ記録', () => {
+  const out = (code, o) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(o) });
+  let n = 0;
+  const h = create({ backends: { dify: () => (++n === 1 ? out(429, { message: 'busy' }) : out(200, { answer: '答えです', conversation_id: 'c', metadata: {} })) } });
+  assert.strictEqual(h.post({ action: 'chat', question: 'こんにちは' }).answer, '答えです');
+  assert.strictEqual(n, 2);
+  assert.strictEqual(h.calls.filter(c => String(c.url || c).includes('anthropic')).length, 1, '通った側は呼び直さない');
+  let m = 0;
+  const h2 = create({ backends: { dify: () => { m++; return out(401, { message: 'himitsu' }); } } });
+  assert.strictEqual(h2.post({ action: 'chat', question: 'こんにちは' }).kind, 'error');
+  assert.strictEqual(m, 1);
+  const log = JSON.stringify(h2.sheets['会話ログ'].rows);
+  assert.ok(log.includes('Dify 401') && !log.includes('himitsu'));
+});

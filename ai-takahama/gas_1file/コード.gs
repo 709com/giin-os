@@ -51,7 +51,9 @@ var CATEGORIES = ['子育て', '防災', 'まちづくり', 'DX', '福祉', '教
 var LIMITS = {
   QUESTION_MAX_CHARS: 500,
   SETTINGS_CACHE_SEC: 60,
-  ANSWER_CACHE_SEC: 600
+  ANSWER_CACHE_SEC: 600,
+  RETRY_WAIT_MS: 3000,     // 断られたとき、やり直すまで待つ時間
+  RETRY_WITHIN_MS: 40000   // 1回目がこれより長くかかったら、やり直さない
 };
 
 function prop_(key, fallback) {
@@ -322,7 +324,7 @@ function chat_(req) {
   }
 
   // 2) Dify（答え）と Claude（伏せ字・分類）を同時に呼ぶ。待ち時間を増やさないため
-  var responses = UrlFetchApp.fetchAll([difyRequest_(q, convId, req.user), claudeRequest_(q)]);
+  var responses = fetchTwice_([difyRequest_(q, convId, req.user), claudeRequest_(q)]);
   var dify = readDify_(responses[0]);
   var tag = readClaude_(responses[1], q);
 
@@ -340,7 +342,7 @@ function chat_(req) {
   }
 
   if (!dify.ok) {
-    appendLog_(convId, tag.masked, tag.category, tag.summary, '（答えられず）', q.length);
+    appendLog_(convId, tag.masked, tag.category, tag.summary, '（答えられず：Dify ' + dify.code + '）', q.length);
     return { ok: false, kind: 'error', answer: TEIKEI.error };
   }
 
@@ -361,6 +363,35 @@ function chat_(req) {
     ok: true, kind: kind, answer: answer, sources: sources,
     conversation_id: dify.conversation_id || convId
   }, voice);
+}
+
+/**
+ * まとめて呼び、混み合いなどで断られたものだけ、少し待って1回だけやり直す。
+ * 鍵の間違い（401・403）や宛先の間違い（404）は、やり直しても直らないのでそのまま返す。
+ * 1回目に時間がかかりすぎたときは、待たせすぎないようにやり直さない。
+ */
+function fetchTwice_(requests) {
+  var start = Date.now();
+  var res = requests.map(function () { return null; });
+  var run = function (idx) {
+    var reqs = idx.map(function (i) { return requests[i]; });
+    try {
+      UrlFetchApp.fetchAll(reqs).forEach(function (r, n) { res[idx[n]] = r; });
+    } catch (e) {
+      console.error(e); // 通信そのものの失敗。res は null のまま
+    }
+  };
+  run(requests.map(function (_, i) { return i; }));
+  var again = [];
+  res.forEach(function (r, i) {
+    var code = r ? r.getResponseCode() : 0;
+    if (code !== 200 && [401, 403, 404].indexOf(code) === -1) again.push(i);
+  });
+  if (again.length && Date.now() - start < LIMITS.RETRY_WITHIN_MS) {
+    Utilities.sleep(LIMITS.RETRY_WAIT_MS);
+    run(again);
+  }
+  return res;
 }
 
 /** 答えを返す前に、声にするための控えを10分だけ覚えておく。 */
@@ -409,14 +440,15 @@ function sourceOf_(content, docName) {
 }
 
 function readDify_(response) {
+  if (!response) return { ok: false, code: '通信失敗' };
   try {
     if (response.getResponseCode() !== 200) {
       console.error('Dify ' + response.getResponseCode() + ' ' + response.getContentText().slice(0, 300));
-      return { ok: false };
+      return { ok: false, code: response.getResponseCode() };
     }
     var d = JSON.parse(response.getContentText());
     var answer = String(d.answer || '').trim();
-    if (!answer) return { ok: false };
+    if (!answer) return { ok: false, code: '空の答え' };
     var seen = {};
     var sources = [];
     var res = (d.metadata && d.metadata.retriever_resources) || [];
@@ -431,7 +463,7 @@ function readDify_(response) {
     return { ok: true, answer: answer, sources: sources, conversation_id: d.conversation_id || '' };
   } catch (e) {
     console.error(e);
-    return { ok: false };
+    return { ok: false, code: '読めない返事' };
   }
 }
 
@@ -478,6 +510,7 @@ function claudeRequest_(question) {
 /** Claudeに頼めなかったときは、簡易の伏せ字と「その他」で記録する（原文は残さない）。 */
 function readClaude_(response, question) {
   var fallback = { masked: maskSimple(question), category: 'その他', summary: '', urgent: checkKinkyuHiroi(question), senkyo: checkInputHiroi(question) };
+  if (!response) return fallback;
   try {
     if (response.getResponseCode() !== 200) {
       console.error('Claude ' + response.getResponseCode() + ' ' + response.getContentText().slice(0, 300));

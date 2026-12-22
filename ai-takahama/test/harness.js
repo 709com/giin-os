@@ -70,7 +70,7 @@ function create(opts = {}) {
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = makeSheet(n)) }) },
-    Utilities: { formatDate: (d, tz, p) => fmt(d, p), getUuid: () => 'm-' + Math.random().toString(36).slice(2), base64Encode: b => Buffer.from(b).toString('base64') },
+    Utilities: { formatDate: (d, tz, p) => fmt(d, p), sleep() {}, getUuid: () => 'm-' + Math.random().toString(36).slice(2), base64Encode: b => Buffer.from(b).toString('base64') },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ text: t, setMimeType() { return this; } }) },
     UrlFetchApp: { fetchAll: reqs => reqs.map(route), fetch: (url, o) => route(Object.assign({ url }, o)) },
     MailApp: { sendEmail: (to, subject, body) => mails.push({ to, subject, body }) },

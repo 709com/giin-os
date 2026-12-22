@@ -48,7 +48,9 @@ var CATEGORIES = ['子育て', '防災', 'まちづくり', 'DX', '福祉', '教
 var LIMITS = {
   QUESTION_MAX_CHARS: 500,
   SETTINGS_CACHE_SEC: 60,
-  ANSWER_CACHE_SEC: 600
+  ANSWER_CACHE_SEC: 600,
+  RETRY_WAIT_MS: 3000,     // 断られたとき、やり直すまで待つ時間
+  RETRY_WITHIN_MS: 40000   // 1回目がこれより長くかかったら、やり直さない
 };
 
 function prop_(key, fallback) {
