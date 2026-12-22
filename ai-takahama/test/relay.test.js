@@ -46,7 +46,8 @@ test('ふつうの質問：答えと出典が返り、記録は伏せ字後だ�
   const r = h.post({ action: 'chat', question: '山田太郎です。おむつ定期便について教えて', user: 'u1' });
   assert.strictEqual(r.ok, true);
   assert.strictEqual(r.kind, 'answer');
-  assert.deepStrictEqual(r.sources.map(s => s.name), ['本会議_2025-11-28']);
+  assert.deepStrictEqual(r.sources, [{ name: '文京区令和7年11月定例議会 2025-11-28', url: 'https://www.city.bunkyo.tokyo.dbsr.jp/' }]);
+  assert.ok(!JSON.stringify(r.sources).includes('おむつ'), '資料の本文は外へ出さない');
   assert.strictEqual(r.conversation_id, 'c1');
   const row = h.sheets['会話ログ'].rows[1];
   assert.strictEqual(row[2], '【伏せ字】です。おむつ定期便について教えて');
@@ -187,4 +188,13 @@ test('Claudeに頼めないときは安全側：「選挙」を含む質問は�
   const h = create();
   assert.strictEqual(h.post({ action: 'chat', question: 'Claude故障の試験 選挙管理委員会の仕事は' }).kind, 'senkyo');
   assert.strictEqual(h.post({ action: 'chat', question: 'Claude故障の試験 公園の話' }).kind, 'answer');
+});
+
+test('根拠の資料：会議録・ブログ・その他の名前の作り方（本文は返さない）', () => {
+  const h = create();
+  assert.strictEqual(JSON.stringify(h.ctx.sourceOf_('会議：厚生委員会（委員会）\n開催日：2025-02-21\n出典：文京区議会会議録 厚生委員会 2025-02-21／https://www.city.bunkyo.tokyo.dbsr.jp/\n\n本文', 'AIたかはま_会議録_2025.txt')),
+    JSON.stringify({ name: '厚生委員会 2025-02-21', url: 'https://www.city.bunkyo.tokyo.dbsr.jp/' }));
+  assert.strictEqual(JSON.stringify(h.ctx.sourceOf_('=====\n【ブログ】公園の話\n公開日：x\n出典：https://takahamanaoki.com/a\n\n本文', 'b.txt')),
+    JSON.stringify({ name: 'ブログ「公園の話」', url: 'https://takahamanaoki.com/a' }));
+  assert.strictEqual(JSON.stringify(h.ctx.sourceOf_('頭書きのない資料', '資料A.txt')), JSON.stringify({ name: '資料A', url: '' }));
 });

@@ -140,7 +140,14 @@
       var box = document.createElement('div'); box.className = 'at-src';
       var b = document.createElement('b'); b.textContent = '根拠にした資料'; box.appendChild(b);
       var ul = document.createElement('ul');
-      sources.forEach(function (s) { var li = document.createElement('li'); li.textContent = s.name; ul.appendChild(li); });
+      sources.forEach(function (s) {
+        var li = document.createElement('li');
+        if (s.url && /^https:\/\//.test(s.url)) {
+          var a = document.createElement('a'); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = s.name + '（会議録を開く）';
+          li.appendChild(a);
+        } else { li.textContent = s.name; }
+        ul.appendChild(li);
+      });
       box.appendChild(ul); el.appendChild(box);
     }
     log.appendChild(el);

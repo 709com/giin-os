@@ -41,8 +41,8 @@ function create(opts = {}) {
       return resp(200, {
         answer: '区は「他自治体の事例を研究する」と答えました。\n\n出典：本会議 2025-11-28 一般質問', conversation_id: 'c1',
         metadata: { retriever_resources: [
-          { document_name: '本会議_2025-11-28.txt', dataset_name: '01_議会質問答弁', content: 'おむつ定期便について  区長の見解を伺います', score: 0.9 },
-          { document_name: '本会議_2025-11-28.txt', dataset_name: '01_議会質問答弁', content: '重複', score: 0.8 }] }
+          { document_name: '本会議_2025-11-28.txt', dataset_name: '01_議会質問答弁', content: '会議：文京区令和7年11月定例議会（本会議）\n開催日：2025-11-28\n出典：文京区議会会議録 文京区令和7年11月定例議会 2025-11-28／https://www.city.bunkyo.tokyo.dbsr.jp/\n文章ID：kaigiroku:x:1\n\n【たかはまなおきの質問：たかはまなおき議員】\nおむつ定期便について  区長の見解を伺います', score: 0.9 },
+          { document_name: '本会議_2025-11-28.txt', dataset_name: '01_議会質問答弁', content: '会議：文京区令和7年11月定例議会（本会議）\n開催日：2025-11-28\n出典：x／https://www.city.bunkyo.tokyo.dbsr.jp/\n\n重複', score: 0.8 }] }
       });
     },
     claude(body) {

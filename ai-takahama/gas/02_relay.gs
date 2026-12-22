@@ -131,6 +131,20 @@ function difyRequest_(question, convId, user) {
   };
 }
 
+/**
+ * 資料1件から、画面に出す「根拠にした資料」の名前とアドレスを作る。本文は返さない。
+ * 会議録の資料は頭に「会議：◯◯（本会議）」「開催日：yyyy-MM-dd」「出典：…／https://…」と書いてある。
+ */
+function sourceOf_(content, docName) {
+  var kaigi = (content.match(/会議：([^\n（(]+)/) || [])[1];
+  var day = (content.match(/開催日：(\d{4}-\d{2}-\d{2})/) || [])[1];
+  var url = (content.match(/出典：[^\n]*?(https:\/\/[^\s]+)/) || [])[1] || '';
+  if (kaigi && day) return { name: kaigi.trim() + ' ' + day, url: url };
+  var blog = (content.match(/【ブログ】([^\n]+)/) || [])[1];
+  if (blog) return { name: 'ブログ「' + blog.trim() + '」', url: url };
+  return { name: docName.replace(/\.(txt|md)$/i, ''), url: '' };
+}
+
 function readDify_(response) {
   try {
     if (response.getResponseCode() !== 200) {
@@ -144,10 +158,12 @@ function readDify_(response) {
     var sources = [];
     var res = (d.metadata && d.metadata.retriever_resources) || [];
     for (var i = 0; i < res.length; i++) {
-      var name = String(res[i].document_name || res[i].dataset_name || '').replace(/\.(txt|md)$/i, '');
-      if (!name || seen[name]) continue;
-      seen[name] = true;
-      sources.push({ name: name, excerpt: String(res[i].content || '').replace(/\s+/g, ' ').slice(0, 120) });
+      // 資料の本文は外へ出さない（会議録は要約とリンクだけ。先生の決定 2026-12-06）。
+      // 出すのは、資料の頭に書いてある会議名・開催日と、会議録を開けるアドレスだけ。
+      var src = sourceOf_(String(res[i].content || ''), String(res[i].document_name || res[i].dataset_name || ''));
+      if (!src.name || seen[src.name]) continue;
+      seen[src.name] = true;
+      sources.push(src);
     }
     return { ok: true, answer: answer, sources: sources, conversation_id: d.conversation_id || '' };
   } catch (e) {
