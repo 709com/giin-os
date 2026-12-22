@@ -77,7 +77,7 @@ function create(opts = {}) {
     ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({}) }
   };
   vm.createContext(ctx);
-  const dir = path.join(__dirname, '..', 'gas');
+  const dir = path.join(__dirname, '..', process.env.GAS_DIR || 'gas');
   fs.readdirSync(dir).filter(f => f.endsWith('.gs')).sort().forEach(f => vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f }));
   ctx.setup();
   const setSetting = (key, value) => { const r = sheets['設定'].rows.find(x => x[0] === key); r[1] = value; delete cache.settings; };
