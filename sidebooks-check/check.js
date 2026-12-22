@@ -457,6 +457,14 @@ function formatGaveUpMessage(gaveUp, started) {
 }
 
 // ---------- LINE ----------
+// 新着がない日も1行だけ知らせる（「新着なし」と「PCが動いていない」を見分けるため。2026-12-22 先生の指示）
+async function sendQuietOk(started, warnings) {
+  if (NO_LINE) return;
+  const t = started.toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const note = warnings.length ? `\n（読み取りの注意が${warnings.length}件あります。詳しくはPCの log.txt）` : '';
+  await sendLine(`✅ SideBooks確認済み・新着なし（${t}）${note}`);
+}
+
 async function sendLine(text) {
   const token = process.env.LINE_CHANNEL_TOKEN;
   const to = process.env.LINE_USER_ID;
@@ -683,6 +691,7 @@ async function main() {
     if (!added.length && !changed.length && !retryKeys.length) {
       console.log('新着なし');
       warnings.forEach((w) => log('注意：' + w));
+      await sendQuietOk(started, warnings);
       return;
     }
 
@@ -732,6 +741,7 @@ async function main() {
     // ただし、5回試してもあきらめた資料があれば、それだけ短く知らせる（2026-11-28 先生の指示）
     if (!added.length && !changed.length) {
       if (!NO_LINE && dlSummary && dlSummary.gaveUp.length) await sendLine(formatGaveUpMessage(dlSummary.gaveUp, started));
+      else await sendQuietOk(started, warnings);
       warnings.forEach((w) => log('注意：' + w));
       return;
     }
