@@ -451,6 +451,12 @@
    "last": "2026-12-23",
    "title": "文京区のふるさと納税返礼品に「【数量限定】読売ジャイアンツ 東京ドーム 2027年シーズンシート」が新たに追加されました。",
    "count": 1
+  },
+  "https://www.city.bunkyo.lg.jp/b006/p006723.html": {
+   "first": "2026-12-24",
+   "last": "2026-12-24",
+   "title": "令和8年度文京区職員（清掃（清掃作業））採用選考募集案内",
+   "count": 1
   }
  },
  "council_index": {
@@ -627,7 +633,8 @@
   "https://www.city.bunkyo.lg.jp/documents/6807/1201giun.pdf",
   "https://www.city.bunkyo.lg.jp/documents/6807/1201soumukumin.pdf",
   "https://www.city.bunkyo.lg.jp/documents/6807/1201zenkyo.pdf",
-  "https://www.city.bunkyo.lg.jp/documents/6807/1202kousei.pdf"
+  "https://www.city.bunkyo.lg.jp/documents/6807/1202kousei.pdf",
+  "https://www.city.bunkyo.lg.jp/documents/6807/1203bunkyo.pdf"
  ],
  "candidates": {
   "型3|sokuho|2026-11-12|21": {
@@ -1379,6 +1386,26 @@
    "post_on": "2026-12-23",
    "expires": "2026-12-30",
    "created": "2026-12-23 19:39"
+  },
+  "型3|sokuho|1203bunkyo.pdf": {
+   "型": "型3",
+   "title": "委員会会議録（速報版）の公開 文教委員会",
+   "url": "https://www.city.bunkyo.lg.jp/kugikai/p007084.html",
+   "row": 342,
+   "status": "未",
+   "post_on": "2026-12-24",
+   "expires": "2026-12-31",
+   "created": "2026-12-24 11:06"
+  },
+  "型2|https://www.city.bunkyo.lg.jp/b006/p006723.html|2026-12-24": {
+   "型": "型2",
+   "title": "令和8年度文京区職員（清掃（清掃作業））採用選考募集案内",
+   "url": "https://www.city.bunkyo.lg.jp/b006/p006723.html",
+   "row": 343,
+   "status": "未",
+   "post_on": "2026-12-24",
+   "expires": "2026-12-31",
+   "created": "2026-12-24 11:06"
   }
  },
  "posted": {
@@ -2090,8 +2117,8 @@
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
  "last_post_at": "2026-12-23 20:06",
- "last_run": "2026-12-24 07:06",
- "last_new_item_at": "2026-12-23 19:39",
+ "last_run": "2026-12-24 11:06",
+ "last_new_item_at": "2026-12-24 11:06",
  "slots_done": {
   "2026-11-12": [],
   "2026-11-13": [],
