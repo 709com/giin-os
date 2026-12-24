@@ -457,6 +457,18 @@
    "last": "2026-12-24",
    "title": "令和8年度文京区職員（清掃（清掃作業））採用選考募集案内",
    "count": 1
+  },
+  "https://www.city.bunkyo.lg.jp/b020/p000610.html": {
+   "first": "2026-12-25",
+   "last": "2026-12-25",
+   "title": "アクティブ介護文京2026を開催します!",
+   "count": 1
+  },
+  "https://www.city.bunkyo.lg.jp/b093/p007778.html": {
+   "first": "2026-12-25",
+   "last": "2026-12-25",
+   "title": "文京区児童福祉審議会",
+   "count": 1
   }
  },
  "council_index": {
@@ -1406,6 +1418,26 @@
    "post_on": "2026-12-24",
    "expires": "2026-12-31",
    "created": "2026-12-24 11:06"
+  },
+  "型2|https://www.city.bunkyo.lg.jp/b020/p000610.html|2026-12-25": {
+   "型": "型2",
+   "title": "アクティブ介護文京2026を開催します!",
+   "url": "https://www.city.bunkyo.lg.jp/b020/p000610.html",
+   "row": 346,
+   "status": "未",
+   "post_on": "2026-12-25",
+   "expires": "2027-01-01",
+   "created": "2026-12-25 02:23"
+  },
+  "型2|https://www.city.bunkyo.lg.jp/b093/p007778.html|2026-12-25": {
+   "型": "型2",
+   "title": "文京区児童福祉審議会",
+   "url": "https://www.city.bunkyo.lg.jp/b093/p007778.html",
+   "row": 347,
+   "status": "未",
+   "post_on": "2026-12-25",
+   "expires": "2027-01-01",
+   "created": "2026-12-25 02:23"
   }
  },
  "posted": {
@@ -2112,7 +2144,8 @@
     "creator": "資源環境部文京清掃事務所",
     "url": "https://www.city.bunkyo.lg.jp/b039/p007527.html"
    }
-  ]
+  ],
+  "2026-12-25": []
  },
  "pending_replies": [],
  "alerts": {
@@ -2128,8 +2161,8 @@
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
  "last_post_at": "2026-12-24 20:06",
- "last_run": "2026-12-24 20:06",
- "last_new_item_at": "2026-12-24 19:01",
+ "last_run": "2026-12-25 07:06",
+ "last_new_item_at": "2026-12-25 02:23",
  "slots_done": {
   "2026-11-12": [],
   "2026-11-13": [],
@@ -2314,7 +2347,8 @@
   "2026-12-24": [
    12,
    20
-  ]
+  ],
+  "2026-12-25": []
  },
  "claude_key_bad": false,
  "gate_stops": {
