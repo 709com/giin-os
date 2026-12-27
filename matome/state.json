@@ -652,7 +652,9 @@
   "https://www.city.bunkyo.lg.jp/documents/6807/1201soumukumin.pdf",
   "https://www.city.bunkyo.lg.jp/documents/6807/1201zenkyo.pdf",
   "https://www.city.bunkyo.lg.jp/documents/6807/1202kousei.pdf",
-  "https://www.city.bunkyo.lg.jp/documents/6807/1203bunkyo.pdf"
+  "https://www.city.bunkyo.lg.jp/documents/6807/1203bunkyo.pdf",
+  "https://www.city.bunkyo.lg.jp/documents/6807/1207kensetsu.pdf",
+  "https://www.city.bunkyo.lg.jp/documents/6807/1208soumukumin.pdf"
  ],
  "candidates": {
   "型3|sokuho|2026-11-12|21": {
@@ -1454,6 +1456,26 @@
    "post_on": "2026-12-25",
    "expires": "2027-01-01",
    "created": "2026-12-25 11:52"
+  },
+  "型3|sokuho|1208soumukumin.pdf": {
+   "型": "型3",
+   "title": "委員会会議録（速報版）の公開 総務区民委員会",
+   "url": "https://www.city.bunkyo.lg.jp/kugikai/p007084.html",
+   "row": 352,
+   "status": "未",
+   "post_on": "2026-12-28",
+   "expires": "2027-01-04",
+   "created": "2026-12-28 01:27"
+  },
+  "型3|sokuho|1207kensetsu.pdf": {
+   "型": "型3",
+   "title": "委員会会議録（速報版）の公開 建設委員会",
+   "url": "https://www.city.bunkyo.lg.jp/kugikai/p007084.html",
+   "row": 353,
+   "status": "未",
+   "post_on": "2026-12-28",
+   "expires": "2027-01-04",
+   "created": "2026-12-28 01:27"
   }
  },
  "posted": {
@@ -2163,7 +2185,8 @@
   ],
   "2026-12-25": [],
   "2026-12-26": [],
-  "2026-12-27": []
+  "2026-12-27": [],
+  "2026-12-28": []
  },
  "pending_replies": [],
  "alerts": {
@@ -2179,7 +2202,7 @@
   "stock_changed_85:2026-11-25": "2026-11-25 20:06"
  },
  "last_post_at": "2026-12-27 20:06",
- "last_run": "2026-12-27 20:06",
+ "last_run": "2026-12-28 01:27",
  "last_new_item_at": "2026-12-25 11:52",
  "slots_done": {
   "2026-11-12": [],
@@ -2378,7 +2401,8 @@
   "2026-12-27": [
    12,
    20
-  ]
+  ],
+  "2026-12-28": []
  },
  "claude_key_bad": false,
  "gate_stops": {
