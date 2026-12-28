@@ -66,9 +66,15 @@
 #ai-takahama .at-msg{padding:14px 16px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 #ai-takahama .at-q{align-self:flex-end;max-width:85%;background:var(--at-green);color:#fff}
 #ai-takahama .at-a{align-self:flex-start;max-width:95%;background:var(--at-soft);border:1px solid var(--at-line)}
-#ai-takahama .at-src{margin:10px 0 0;padding:10px 0 0;border-top:1px dashed var(--at-line);font-size:14px;line-height:1.6}
-#ai-takahama .at-src b{display:block;margin-bottom:2px}
-#ai-takahama .at-src ul{margin:0;padding-left:1.2em}
+#ai-takahama .at-src{margin:12px 0 0;padding:0;font-size:14px;line-height:1.6;white-space:normal}
+#ai-takahama .at-src summary{display:inline-block;padding:8px 16px;min-height:44px;line-height:26px;background:#fff;
+  border:1px solid var(--at-green);border-radius:8px;color:var(--at-green);font-weight:700;cursor:pointer;list-style:none}
+#ai-takahama .at-src summary::-webkit-details-marker{display:none}
+#ai-takahama .at-src summary::after{content:" ＋"}
+#ai-takahama .at-src[open] summary::after{content:" −"}
+#ai-takahama .at-src summary:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+#ai-takahama .at-src ul{margin:10px 0 0;padding-left:1.2em}
+#ai-takahama .at-src p{margin:8px 0 0}
 #ai-takahama .at-suggest{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 #ai-takahama .at-suggest button{padding:8px 14px;background:#fff;border:1px solid var(--at-line);
   color:var(--at-ink);font-size:15px;min-height:44px;text-align:left}
@@ -148,13 +154,26 @@
       });
     }
   }
+  /**
+   * 答えの文から「出典：…」以下を外し、出典はボタンで開く欄にまとめる。
+   * 文の中の出典に日付がある資料だけを並べる（探しただけで使っていない資料を出さないため）。合うものが無ければ全部並べる。
+   */
+  function splitSources(text, sources) {
+    var i = text.search(/\n\s*出典[：:]/);
+    if (i < 1) return { text: text, sources: sources };
+    var tail = text.slice(i).replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/g, function (_, y, m, d) { return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2); });
+    var used = sources.filter(function (s) { var d = (s.name.match(/\d{4}-\d{2}-\d{2}/) || [])[0]; return d ? tail.indexOf(d) >= 0 : false; });
+    return { text: text.slice(0, i).trim(), sources: used.length ? used : sources };
+  }
+
   function addMsg(cls, text, sources) {
+    if (sources && sources.length) { var cut = splitSources(text, sources); text = cut.text; sources = cut.sources; }
     var el = document.createElement('div');
     el.className = 'at-msg ' + cls;
     el.textContent = text;
     if (sources && sources.length) {
-      var box = document.createElement('div'); box.className = 'at-src';
-      var b = document.createElement('b'); b.textContent = '根拠にした資料'; box.appendChild(b);
+      var box = document.createElement('details'); box.className = 'at-src';
+      var b = document.createElement('summary'); b.textContent = '出典を見る（' + sources.length + '件）'; box.appendChild(b);
       var ul = document.createElement('ul');
       sources.forEach(function (s) {
         var li = document.createElement('li');
@@ -164,7 +183,9 @@
         } else { li.textContent = s.name; }
         ul.appendChild(li);
       });
-      box.appendChild(ul); el.appendChild(box);
+      box.appendChild(ul);
+      var n = document.createElement('p'); n.textContent = 'くわしくは文京区議会の会議録でご確認ください。'; box.appendChild(n);
+      el.appendChild(box);
     }
     log.appendChild(el);
     el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

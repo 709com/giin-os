@@ -24,6 +24,12 @@ const { start } = require('./mock_server');
     await page.waitForFunction(() => document.querySelector('#ai-takahama').dataset.state === 'thinking');
     await page.waitForFunction(() => document.querySelectorAll('.at-a').length === 2);
     assert.ok((await page.textContent('.at-a:last-child')).includes('研究する'));
+    // 出典は閉じておき、ボタンで開く。答えの文には出典を重ねて書かない
+    assert.strictEqual(await page.textContent('.at-src summary'), '出典を見る（1件）');
+    assert.ok(await page.isHidden('.at-src a'));
+    assert.ok(!(await page.evaluate(() => document.querySelector('.at-a:last-child').firstChild.textContent)).includes('出典'));
+    await page.click('.at-src summary');
+    assert.ok(await page.isVisible('.at-src a'));
     assert.ok((await page.textContent('.at-src')).includes('文京区令和7年11月定例議会 2025-11-28'));
     assert.strictEqual(await page.getAttribute('.at-src a', 'href'), 'https://www.city.bunkyo.tokyo.dbsr.jp/');
     assert.ok(!(await page.textContent('.at-src')).includes('おむつ'));
