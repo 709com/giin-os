@@ -116,7 +116,7 @@
   if (CONFIG.MODE === 'photo' && CONFIG.PHOTO) $('at-photo').src = CONFIG.PHOTO;
   if (CONFIG.MODE === 'video') {
     // 顔は入力欄のすぐ上に置く（上に置くと、スマホでは質問中に画面の外へ出てしまう）
-    root.insertBefore(root.querySelector('.at-stage'), $('at-suggest'));
+    $('at-suggest').parentNode.insertBefore(root.querySelector('.at-stage'), $('at-suggest'));
     // 基本の動画が開けないときは、顔を出さずに文字だけで続ける
     $('at-v-idle').addEventListener('error', function () { CONFIG.MODE = 'none'; root.setAttribute('data-mode', 'none'); root.querySelector('.at-face').style.display = 'none'; setNotice(); });
     ['think', 'talk'].forEach(function (n) {
